@@ -170,7 +170,7 @@ const NOW_Y=new Date().getFullYear();
 const YEARS=[];for(let y=NOW_Y;y>=2008;y--)YEARS.push(y);
 const GENRES=['Pop','Hip-Hop','Rap','R&B','Indie','Alternative','Rock','K-Pop','J-Pop','Mandopop','Cantopop','Latin','Reggaeton','EDM','House','Techno','Country','Folk','Singer-Songwriter','Jazz','Soul','Classical','Lo-fi','Metal','Punk','Afrobeats','Bedroom Pop','Trap','Anime','Soundtrack'];
 const ARTISTS=['Taylor Swift','Bad Bunny','The Weeknd','Drake','Billie Eilish','Kendrick Lamar','SZA','Sabrina Carpenter','Chappell Roan','Olivia Rodrigo','Ariana Grande','Lana Del Rey','Tyler, The Creator','Frank Ocean','Mitski','Phoebe Bridgers','Radiohead','Arctic Monkeys','Tame Impala','The 1975','Harry Styles','Dua Lipa','Doja Cat','Travis Scott','Kanye West','Post Malone','Ed Sheeran','Coldplay','Imagine Dragons','Bruno Mars','Lady Gaga','Rihanna','Beyoncé','Charli xcx','Troye Sivan','Rosalía','Karol G','Peso Pluma','Feid','J Balvin','BTS','Jung Kook','BLACKPINK','ROSÉ','NewJeans','Stray Kids','SEVENTEEN','TWICE','aespa','IU','Jay Chou','Eason Chan','G.E.M.','Mayday','JJ Lin','Hikaru Utada','YOASOBI','Kenshi Yonezu','Fujii Kaze','Joji','keshi','Laufey','Clairo','beabadoobee','Steve Lacy','Daniel Caesar','Giveon','Brent Faiyaz','Childish Gambino','Mac Miller','J. Cole','Lil Uzi Vert','Playboi Carti','Metro Boomin','21 Savage','Future','Gracie Abrams','Noah Kahan','Zach Bryan','Morgan Wallen','Hozier','Lorde','Florence + The Machine','Gorillaz','Daft Punk','Fred again..','Kaytranada','Disclosure','Calvin Harris','Avicii','Fleetwood Mac','The Beatles','Queen','Michael Jackson','Linkin Park','Paramore','Deftones','Nirvana','Red Hot Chili Peppers','Mac DeMarco','Cigarettes After Sex','Bon Iver','The Marías','Djo','Benson Boone','Tate McRae','Doechii','Kehlani','Summer Walker','Lizzy McAlpine','Ella Langley'];
-const CITY_GROUPS={'Taiwan':['Taipei','New Taipei','Taoyuan','Taichung','Tainan','Kaohsiung','Hsinchu','Keelung','Other Taiwan'],
+const CITY_GROUPS={'Taiwan':['Taipei','New Taipei','Taoyuan','Taichung','Tainan','Kaohsiung','Hsinchu','Keelung'],
 'Japan':['Tokyo','Osaka','Kyoto','Yokohama','Nagoya','Fukuoka','Sapporo'],'South Korea':['Seoul','Busan','Incheon'],'China':['Shanghai','Beijing','Shenzhen','Guangzhou'],
 'Hong Kong':['Hong Kong'],'Macau':['Macau'],'Singapore':['Singapore'],'Malaysia':['Kuala Lumpur','Penang'],'Thailand':['Bangkok','Chiang Mai'],'Vietnam':['Ho Chi Minh City','Hanoi'],
 'Philippines':['Manila','Quezon City','Cebu'],'Indonesia':['Jakarta','Bali','Surabaya'],'India':['Mumbai','Delhi','Bangalore','Chennai','Hyderabad'],
@@ -226,13 +226,19 @@ const mock={
     if(best&&bs>=80){const m={id:d.matches.length+1,a_id:best.id,b_id:e.id,score:Math.min(99,Math.round(bs)),a_yes:null,b_yes:null};d.matches.push(m);best.match_id=e.match_id=m.id}
     ls.set('tf_mock',d);return Object.assign({token:e.token},this.status(d,e.token))},
   async get(t){return this.status(this.db(),t)},
+  async cities(){return this.db().entries.flatMap(e=>[e.me_city,e.twin_city])},
   async respond(t,yes){const d=this.db(),e=d.entries.find(e=>e.token===t);if(e&&e.match_id){const m=d.matches.find(m=>m.id===e.match_id);if(m.a_id===e.id)m.a_yes=yes;else m.b_yes=yes;if(!yes)d.entries.forEach(x=>{if(x.id===m.a_id||x.id===m.b_id)x.match_id=null})}ls.set('tf_mock',d);return this.status(d,t)}
 };
-const api=DEMO?mock:{submit:p=>rpc('submit_entry',{p}),get:t=>rpc('get_status',{p_token:t}),respond:(t,y)=>rpc('respond_match',{p_token:t,p_yes:y})};
+const api=DEMO?mock:{submit:p=>rpc('submit_entry',{p}),get:t=>rpc('get_status',{p_token:t}),respond:(t,y)=>rpc('respond_match',{p_token:t,p_yes:y}),cities:()=>rpc('list_cities',{})};
 
 /* ---------- question steps ---------- */
 const signGrid=k=>`<div class="grid3">${SIGNS.map(([v,n,s])=>`<button class="chip sign ${A[k]===v?'on':''}" data-set="${k}" data-val="${v}" aria-pressed="${A[k]===v}"><span class="sym">${s}︎</span>${n}</button>`).join('')}</div>`;
-const CITY_LIST=Object.entries(CITY_GROUPS).flatMap(([c,l])=>l.map(x=>x.startsWith('Other ')?x:`${x}, ${c}`));
+const CITY_LIST=Object.entries(CITY_GROUPS).flatMap(([c,l])=>l.map(x=>`${x}, ${c}`));
+const CITY_RE=/^[\p{L} .'-]{2,40}, [\p{L} .'-]{2,40}$/u;
+const cityFmt=q=>q.split(',').map(p=>p.trim().replace(/\s+/g,' ')).filter(Boolean).slice(0,2).map(p=>p.replace(/(^|[\s'-])(\p{L})/gu,(m,a,b)=>a+b.toUpperCase())).join(', ');
+const findCity=v=>CITY_LIST.find(c=>c.toLowerCase()===String(v||'').trim().toLowerCase());
+const cityOk=v=>!!v&&(!!findCity(v)||CITY_RE.test(v));
+function addCities(arr){(arr||[]).forEach(c=>{const f=cityFmt(String(c));if(CITY_RE.test(f)&&!findCity(f))CITY_LIST.push(f)})}
 const cityBox=(k,lg)=>`<div class="combo"><input class="field${lg?' lg':''}" id="c_${k}" data-city="${k}" value="${esc(A[k])}" placeholder="Start typing a city" autocomplete="off" role="combobox" aria-autocomplete="list" aria-expanded="false"><div class="opts" id="o_${k}" role="listbox"></div></div>`;
 function cityMatches(q){q=norm(q);if(!q)return[];const hits=CITY_LIST.filter(c=>norm(c).includes(q));return hits.sort((a,b)=>(norm(a).startsWith(q)?0:1)-(norm(b).startsWith(q)?0:1)).slice(0,7)}
 const cityOpts=sel=>`<option value="">Pick a city</option>`+Object.entries(CITY_GROUPS).map(([c,l])=>`<optgroup label="${esc(c)}">${l.map(x=>{const v=x.startsWith('Other ')?x:`${x}, ${c}`;return `<option value="${esc(v)}" ${sel===v?'selected':''}>${esc(v)}</option>`}).join('')}</optgroup>`).join('');
@@ -243,9 +249,9 @@ const STEPS=[
    <label class="lbl" for="mCity">Your city</label>${cityBox('me_city')}
    <label class="lbl" for="mAge">Your age</label><select class="field" id="mAge" data-in="me_age">${opts(Array.from({length:63},(_,i)=>[i+18,i+18]),A.me_age,'Age')}</select>
    <p class="hint" style="margin-top:14px">You don\u2019t need your own join date. If you match, you\u2019ll see what your Twin\u2019s card says about you.</p>`,
-   ok:()=>A.me_sign&&CITY_LIST.includes(A.me_city)&&A.me_age},
+   ok:()=>A.me_sign&&cityOk(A.me_city)&&A.me_age},
  {t:'ink',kick:'Your twin',title:'What’s their star sign?',html:()=>signGrid('twin_sign'),ok:()=>!!A.twin_sign},
- {t:'pink',kick:'Your twin',title:'What city are they in?',html:()=>`<label class="lbl" for="c_twin_city">Their city</label>${cityBox('twin_city',1)}<p class="hint">Start typing, then pick the closest match to what the card says.</p>`,ok:()=>CITY_LIST.includes(A.twin_city)},
+ {t:'pink',kick:'Your twin',title:'What city are they in?',html:()=>`<label class="lbl" for="c_twin_city">Their city</label>${cityBox('twin_city',1)}<p class="hint">Start typing, then pick what the card says. Not listed? Type it as City, Country.</p>`,ok:()=>cityOk(A.twin_city)},
  {t:'lime',kick:'Your twin',title:'How old are they?',html:()=>`<div class="age"><button class="round" data-age="-1" aria-label="Younger">−</button><b id="ageV">${A.twin_age}</b><button class="round" data-age="1" aria-label="Older">+</button></div><input type="range" min="18" max="70" value="${A.twin_age}" data-in="twin_age" aria-label="Age"><p class="hint">18+ only.</p>`,ok:()=>A.twin_age>=18},
  {t:'orange',kick:'Your twin',title:'When did they join Spotify?',html:()=>`<span class="lbl">Month</span><div class="grid4">${MONTHS.map((m,i)=>`<button class="chip ${+A.twin_month===i+1?'on':''}" data-set="twin_month" data-val="${i+1}">${m}</button>`).join('')}</div><span class="lbl">Year</span><div class="years">${YEARS.map(y=>`<button class="chip ${+A.twin_year===y?'on':''}" data-set="twin_year" data-val="${y}">${y}</button>`).join('')}</div>`,ok:()=>A.twin_month&&A.twin_year},
  {t:'blue',kick:'You both love',title:'Select the 2 artists mentioned',html:artistsHtml,ok:()=>A.artists.length===2},
@@ -385,7 +391,7 @@ st.addEventListener('click',async e=>{
   const b=e.target.closest('button,[data-go]');if(!b)return;
   const s=STEPS[S.step];
   if(b.dataset.other){A.genre_other=true;A.genre='';save();render();const g=$('gOther');if(g)g.focus();return}
-  if(b.dataset.pick){const k=b.dataset.pick;A[k]=b.dataset.val;save();const i=$('c_'+k);i.value=A[k];closeOpts(k);const n=$('next');if(n)n.disabled=!STEPS[S.step].ok();return}
+  if(b.dataset.pick){const k=b.dataset.pick;A[k]=b.dataset.val;addCities([A[k]]);save();const i=$('c_'+k);i.value=A[k];closeOpts(k);const n=$('next');if(n)n.disabled=!STEPS[S.step].ok();return}
   if(b.dataset.set){const k=b.dataset.set;A[k]=b.dataset.val;if(k==='genre')A.genre_other=false;save();if(k==='twin_sign'||k==='genre'){render();setTimeout(()=>s.ok()&&go('next'),260)}else render();return}
   if(b.dataset.age){A.twin_age=Math.min(70,Math.max(18,+A.twin_age+ +b.dataset.age));save();$('ageV').textContent=A.twin_age;st.querySelector('[type=range]').value=A.twin_age;return}
   if(b.dataset.artist){if(A.artists.length<2&&!A.artists.map(norm).includes(norm(b.dataset.artist))){A.artists.push(b.dataset.artist);S.q='';save();render();const q=$('aq');if(q)q.focus()}return}
@@ -407,16 +413,21 @@ async function go(a){
 st.addEventListener('input',e=>{
   const el=e.target;
   if(el.dataset.q!==undefined){S.q=el.value;$('sugs').innerHTML=sugs();return}
-  if(el.dataset.city){const k=el.dataset.city;A[k]=CITY_LIST.find(c=>c===el.value)||'';save();openOpts(k,el.value);const n=$('next');if(n)n.disabled=!STEPS[S.step].ok();return}
+  if(el.dataset.city){const k=el.dataset.city;A[k]=findCity(el.value)||'';save();openOpts(k,el.value);const n=$('next');if(n)n.disabled=!STEPS[S.step].ok();return}
   const k=el.dataset.in;if(!k)return;
   A[k]=el.type==='range'?+el.value:el.value;save();
   if(k==='twin_age')$('ageV').textContent=A.twin_age;
   const n=$('next');if(n)n.disabled=!STEPS[S.step].ok();
   const er=$('err');if(er&&k==='spotify_url')er.textContent=A.spotify_url&&!urlOk(A.spotify_url)?'That should look like open.spotify.com/user/...':'';
 });
-function openOpts(k,q){const o=$('o_'+k);if(!o)return;const m=cityMatches(q);
-  o.innerHTML=q.trim()?(m.length?m.map((c,i)=>`<button type="button" role="option" class="${i?'':'hi'}" data-pick="${k}" data-val="${esc(c)}"><b>${esc(c.split(', ')[0])}</b>${c.includes(', ')?', '+esc(c.split(', ').slice(1).join(', ')):''}</button>`).join(''):'<p>No match yet. Try a bigger city nearby.</p>'):'';
-  o.classList.toggle('on',!!q.trim());$('c_'+k).setAttribute('aria-expanded',!!q.trim())}
+function openOpts(k,q){const o=$('o_'+k);if(!o)return;const m=cityMatches(q),f=cityFmt(q),exact=findCity(f);
+  const row=(c,i)=>`<button type="button" role="option" class="${i?'':'hi'}" data-pick="${k}" data-val="${esc(c)}"><b>${esc(c.split(', ')[0])}</b>${c.includes(', ')?', '+esc(c.split(', ').slice(1).join(', ')):''}</button>`;
+  let h=m.map(row).join('');
+  if(q.trim()&&!exact){
+    if(q.includes(',')&&CITY_RE.test(f))h+=`<button type="button" role="option" class="${m.length?'':'hi'}" data-pick="${k}" data-val="${esc(f)}">+ Add <b>${esc(f)}</b></button>`;
+    else h+='<p>Not listed? Add the country after a comma, like <b>Goa, India</b></p>';
+  }
+  o.innerHTML=q.trim()?h:'';o.classList.toggle('on',!!q.trim());$('c_'+k).setAttribute('aria-expanded',!!q.trim())}
 function closeOpts(k){const o=$('o_'+k);if(o){o.classList.remove('on');$('c_'+k).setAttribute('aria-expanded','false')}}
 st.addEventListener('mousedown',e=>{if(e.target.closest('.opts'))e.preventDefault()});
 st.addEventListener('focusout',e=>{const k=e.target.dataset&&e.target.dataset.city;if(k)setTimeout(()=>closeOpts(k),200)});
@@ -442,6 +453,7 @@ if(DEMO){
 }
 
 /* ---------- start ---------- */
+api.cities().then(addCities).catch(()=>{});
 if(S.token&&S.token!=='demo-token')searching(()=>api.get(S.token));else render();
 }
 </script>
