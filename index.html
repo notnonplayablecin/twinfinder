@@ -139,6 +139,9 @@ input[type=range]{width:100%;accent-color:var(--fg);height:44px}
 .opts button:hover,.opts button.hi{background:#ffd9ef}
 .opts p{padding:12px 16px;font-size:14px;opacity:.7}
 .picked-ok{font-size:13px;font-weight:700;margin-top:6px}
+.tgrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px 14px}
+.tgrid b{display:block;font:18px/1.2 var(--display)}
+.face.sm{font-size:clamp(70px,20vw,96px);margin-bottom:10px}
 .foot{font-size:12px;opacity:.6;margin-top:10px}
 :focus-visible{outline:3px solid var(--acc);outline-offset:3px}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
@@ -157,7 +160,7 @@ input[type=range]{width:100%;accent-color:var(--fg);height:44px}
 const CONFIG = {
   SUPABASE_URL: 'https://hiuhfmwbecxkbesbigez.supabase.co',       // e.g. https://abcdefgh.supabase.co
   SUPABASE_ANON_KEY: 'sb_publishable_sYYvrpVIrKfyxPG-dUfc9Q_wvkRMVwc',  // Supabase > Project Settings > API > anon public key
-  SITE_URL: 'twinfinder.vercel.app'  // your live URL, printed on the story image
+  SITE_URL: 'hellotwin.vercel.app'  // your live URL, printed on the story image
 };
 const DEMO = !CONFIG.SUPABASE_URL;
 
@@ -196,28 +199,29 @@ const urlOk=u=>/^https:\/\/open\.spotify\.com\/user\/[^/\s]+$/.test(cleanUrl(u))
 const emailOk=e=>!e||/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e);
 
 /* ---------- state ---------- */
-const blank={twin_sign:'',twin_city:'',twin_age:25,twin_month:'',twin_year:'',artists:[],genre:'',genre_other:false,me_sign:'',me_city:'',me_age:'',me_month:'',me_year:'',spotify_url:'',email:''};
+const blank={twin_sign:'',twin_city:'',twin_age:25,twin_month:'',twin_year:'',artists:[],genre:'',genre_other:false,me_sign:'',me_city:'',me_age:'',spotify_url:'',email:''};
 const A=Object.assign({},blank,ls.get('tf_draft',{}));
 const S={view:'intro',step:0,token:new URLSearchParams(location.search).get('t')||ls.get('tf_token',null),score:0,twinUrl:'',youYes:false,err:'',poll:null,q:''};
 const save=()=>ls.set('tf_draft',A);
 
 /* ---------- API: Supabase or local demo ---------- */
 async function rpc(fn,args){
-  const r=await fetch(CONFIG.SUPABASE_URL.replace(/\/$/,'')+'/rest/v1/rpc/'+fn,{method:'POST',headers:{'Content-Type':'application/json',apikey:CONFIG.SUPABASE_ANON_KEY,Authorization:'Bearer '+CONFIG.SUPABASE_ANON_KEY},body:JSON.stringify(args)});
+  const r=await fetch(CONFIG.SUPABASE_URL.replace(/\/$/,'')+'/rest/v1/rpc/'+fn,{method:'POST',headers:Object.assign({'Content-Type':'application/json',apikey:CONFIG.SUPABASE_ANON_KEY},CONFIG.SUPABASE_ANON_KEY.startsWith('eyJ')?{Authorization:'Bearer '+CONFIG.SUPABASE_ANON_KEY}:{}),body:JSON.stringify(args)});
   const j=await r.json().catch(()=>({}));
   if(!r.ok)throw new Error(j.message||'Something went wrong. Try again?');
   return j;
 }
 const mock={
   db(){return ls.get('tf_mock',{entries:[],matches:[]})},
-  dir(x,y){return(x.twin_sign===y.me_sign?15:0)+(x.twin_joined===y.me_joined?20:0)+(x.twin_age===y.me_age?10:Math.abs(x.twin_age-y.me_age)===1?7:0)+(x.twin_city===y.me_city?15:0)+15*x.artists.filter(a=>y.artists.includes(a)).length+(x.genre===y.genre?10:0)},
+  dir(x,y){const ad=Math.abs(x.twin_age-y.me_age),cty=c=>(c.split(', ')[1]||'');return(x.twin_sign===y.me_sign?25:0)+(ad===0?20:ad===1?15:ad===2?8:0)+(x.twin_city===y.me_city?20:cty(x.twin_city)&&cty(x.twin_city)===cty(y.me_city)?8:0)+12.5*x.artists.filter(a=>y.artists.includes(a)).length+(x.genre===y.genre?10:0)},
   status(d,t){const e=d.entries.find(e=>e.token===t);if(!e)return{status:'not_found'};if(!e.match_id)return{status:'searching'};
     const m=d.matches.find(m=>m.id===e.match_id),mine=m.a_id===e.id,me=mine?m.a_yes:m.b_yes,them=mine?m.b_yes:m.a_yes,tw=d.entries.find(x=>x.id===(mine?m.b_id:m.a_id));
-    return me&&them?{status:'connected',score:m.score,twin_spotify:tw.spotify_url}:{status:'matched',score:m.score,you_said_yes:!!me}},
+    const card={sign:tw.twin_sign,city:tw.twin_city,age:tw.twin_age,joined:tw.twin_joined};
+    return me&&them?{status:'connected',score:m.score,twin_spotify:tw.spotify_url,their_card:card}:{status:'matched',score:m.score,you_said_yes:!!me,their_card:card}},
   async submit(p){const d=this.db();const arts=[...new Set(p.artists.map(norm))].sort();if(arts.length!==2)throw new Error('Pick 2 different artists');
-    const e={id:d.entries.length+1,token:uuid(),twin_sign:p.twin_sign,twin_city:cityNorm(p.twin_city),twin_age:+p.twin_age,twin_joined:p.twin_joined,me_sign:p.me_sign,me_city:cityNorm(p.me_city),me_age:+p.me_age,me_joined:p.me_joined,artists:arts,genre:norm(p.genre),spotify_url:p.spotify_url,match_id:null};
+    const e={id:d.entries.length+1,token:uuid(),twin_sign:p.twin_sign,twin_city:p.twin_city.toLowerCase().trim(),twin_age:+p.twin_age,twin_joined:p.twin_joined,me_sign:p.me_sign,me_city:p.me_city.toLowerCase().trim(),me_age:+p.me_age,artists:arts,genre:norm(p.genre),spotify_url:p.spotify_url,match_id:null};
     d.entries.push(e);let best=null,bs=0;
-    for(const c of d.entries){if(c.id===e.id||c.match_id||c.me_sign!==e.twin_sign||c.twin_sign!==e.me_sign||c.me_joined!==e.twin_joined||c.twin_joined!==e.me_joined||Math.abs(c.me_age-e.twin_age)>1||Math.abs(c.twin_age-e.me_age)>1)continue;
+    for(const c of d.entries){if(c.id===e.id||c.match_id||c.spotify_url===e.spotify_url||!c.artists.some(x=>e.artists.includes(x)))continue;
       const s=(this.dir(e,c)+this.dir(c,e))/2;if(s>bs){bs=s;best=c}}
     if(best&&bs>=80){const m={id:d.matches.length+1,a_id:best.id,b_id:e.id,score:Math.min(99,Math.round(bs)),a_yes:null,b_yes:null};d.matches.push(m);best.match_id=e.match_id=m.id}
     ls.set('tf_mock',d);return Object.assign({token:e.token},this.status(d,e.token))},
@@ -234,12 +238,12 @@ function cityMatches(q){q=norm(q);if(!q)return[];const hits=CITY_LIST.filter(c=>
 const cityOpts=sel=>`<option value="">Pick a city</option>`+Object.entries(CITY_GROUPS).map(([c,l])=>`<optgroup label="${esc(c)}">${l.map(x=>{const v=x.startsWith('Other ')?x:`${x}, ${c}`;return `<option value="${esc(v)}" ${sel===v?'selected':''}>${esc(v)}</option>`}).join('')}</optgroup>`).join('');
 const opts=(arr,sel,ph)=>`<option value="">${ph}</option>`+arr.map(([v,l])=>`<option value="${esc(v)}" ${String(sel)===String(v)?'selected':''}>${esc(l)}</option>`).join('');
 const STEPS=[
- {t:'blue',dim:1,kick:'About you',title:'Your Card',btn:'Start your search',html:()=>`<p class="sub">Your Twin is looking for you, they just need these 4 things.</p>
+ {t:'blue',dim:1,kick:'About you',title:'Your Card',btn:'Start your search',html:()=>`<p class="sub">Your Twin is looking for you, they just need these 3 things.</p>
    <label class="lbl" for="mSign">Your star sign</label><select class="field" id="mSign" data-in="me_sign">${opts(SIGNS.map(s=>[s[0],s[2]+'\uFE0E '+s[1]]),A.me_sign,'Pick one')}</select>
    <label class="lbl" for="mCity">Your city</label>${cityBox('me_city')}
    <label class="lbl" for="mAge">Your age</label><select class="field" id="mAge" data-in="me_age">${opts(Array.from({length:63},(_,i)=>[i+18,i+18]),A.me_age,'Age')}</select>
-   <span class="lbl">You joined Spotify</span><div class="row2"><select class="field" aria-label="Month you joined" data-in="me_month">${opts(MONTHS.map((m,i)=>[i+1,m]),A.me_month,'Month')}</select><select class="field" aria-label="Year you joined" data-in="me_year">${opts(YEARS.map(y=>[y,y]),A.me_year,'Year')}</select></div>`,
-   ok:()=>A.me_sign&&CITY_LIST.includes(A.me_city)&&A.me_age&&A.me_month&&A.me_year},
+   <p class="hint" style="margin-top:14px">You don\u2019t need your own join date. If you match, you\u2019ll see what your Twin\u2019s card says about you.</p>`,
+   ok:()=>A.me_sign&&CITY_LIST.includes(A.me_city)&&A.me_age},
  {t:'ink',kick:'Your twin',title:'What’s their star sign?',html:()=>signGrid('twin_sign'),ok:()=>!!A.twin_sign},
  {t:'pink',kick:'Your twin',title:'What city are they in?',html:()=>`<label class="lbl" for="c_twin_city">Their city</label>${cityBox('twin_city',1)}<p class="hint">Start typing, then pick the closest match to what the card says.</p>`,ok:()=>CITY_LIST.includes(A.twin_city)},
  {t:'lime',kick:'Your twin',title:'How old are they?',html:()=>`<div class="age"><button class="round" data-age="-1" aria-label="Younger">−</button><b id="ageV">${A.twin_age}</b><button class="round" data-age="1" aria-label="Older">+</button></div><input type="range" min="18" max="70" value="${A.twin_age}" data-in="twin_age" aria-label="Age"><p class="hint">18+ only.</p>`,ok:()=>A.twin_age>=18},
@@ -290,18 +294,22 @@ function render(){
     <div class="stack"><button class="btn" data-go="share">Share to my story</button><button class="btn ghost" data-go="copy">Copy my check-back link</button></div>
     <p class="foot">This browser remembers you. Come back anytime, or open your link on another device. <button class="link" data-go="reset">Start over</button></p>`);
     S.poll=setInterval(check,20000);return}
-  if(v==='match')return show('lime',`${brand}<div class="center"><div class="face">:)</div><h1>We found a match!</h1><p class="sub">There’s a</p><div class="pct">${S.score}%</div><p class="sub" style="font-weight:700">chance this is your twin. Do you want to connect?</p></div>
+  if(v==='match')return show('lime',`${brand}<div class="center"><div class="face sm">:)</div><h1>We found a match!</h1><p class="sub">There’s a <b style="font:22px var(--display)">${S.score}%</b> chance this is your twin. Do you want to connect?</p>${theirCard()}<p class="hint">Does that sound like you? If not, tap Not them.</p></div>
     <div class="nav"><button class="btn ghost" data-go="no">Not them</button><button class="btn" data-go="yes">Yes, connect</button></div>`);
-  if(v==='waiting'){show('pink',`${brand}<div class="center"><div class="face">:)</div><h1>You said yes!</h1><p class="sub">Now we’re waiting on your twin. Their profile pops up here the moment they say yes too.</p></div>
+  if(v==='waiting'){show('pink',`${brand}<div class="center"><div class="face sm">:)</div><h1>You said yes!</h1><p class="sub">Now we’re waiting on your twin. Their profile pops up here the moment they say yes too.</p>${theirCard()}</div>
     <div class="stack"><button class="btn" data-go="check">Check again</button><button class="btn ghost" data-go="copy">Copy my check-back link</button></div>`);S.poll=setInterval(check,15000);return}
   if(v==='connected'){const cols=['#c8f53b','#12d6a8','#2dc8ff','#5b34ff','#b84dff','#ff4fb8','#ff8a3d','#fff3e2'];
     const conf=Array.from({length:46},(_,i)=>`<i style="left:${Math.random()*100}%;background:${cols[i%cols.length]};animation-duration:${3+Math.random()*4}s;animation-delay:${-Math.random()*6}s"></i>`).join('');
     return show('party',`<div class="burst"></div><div class="confetti">${conf}</div>${brand}<div class="center" style="position:relative"><p class="badge" style="align-self:flex-start;margin-bottom:14px">${S.score}% match</p><h1 class="huge rainbow">Meet your Twin.</h1>
     <div class="card party"><p class="l">Your Spotify Twin</p><p style="font:22px var(--display);margin:4px 0 10px" class="rainbow">It\u2019s official!</p><p class="l" style="word-break:break-all">${esc(S.twinUrl)}</p></div>
-    <p class="sub" style="margin-top:14px">Open their profile and tap Follow to add them.</p></div>
+    ${theirCard(1)}<p class="sub" style="margin-top:14px">Open their profile and tap Follow to add them.</p></div>
     <div class="nav" style="position:relative"><a class="btn grad" style="display:grid;place-items:center;text-decoration:none" href="${esc(S.twinUrl)}" target="_blank" rel="noopener">Open their Spotify \u2197</a></div>`)}
   if(v==='error')return show('ink',`${brand}<div class="center"><div class="face">:/</div><h1>Something glitched.</h1><p class="sub">${esc(S.err)}</p></div><div class="nav"><button class="btn" data-go="retry">Try again</button></div>`);
 }
+const title=t=>String(t||'').replace(/(^|[\s,(-])(\p{L})/gu,(m,a,b)=>a+b.toUpperCase());
+function theirCard(dark){const c=S.card;if(!c)return'';const sg=signOf(c.sign);const j=c.joined?String(c.joined).slice(0,7).split('-'):null;
+  const items=[sg[1]&&['Star sign',sg[1]],['Age',c.age],['Close to',title(c.city)],j&&['Joined Spotify',MONTHS[+j[1]-1]+' '+j[0]]].filter(Boolean);
+  return `<div class="card ${dark?'party':''}"><p class="l" style="margin-bottom:8px">Their card says you\u2019re</p><div class="tgrid">${items.map(([l,v])=>`<div><span class="l">${esc(l)}</span><b>${esc(v)}</b></div>`).join('')}</div></div>`}
 function globe(){
   let m='';for(let i=0;i<6;i++)m+=`<ellipse class="mer" cx="130" cy="130" rx="100" ry="100" fill="none" stroke="currentColor" stroke-width="3" style="animation-delay:${-i*0.5}s"/>`;
   let l='';[-60,-30,0,30,60].forEach(y=>{const r=Math.sqrt(100*100-y*y);l+=`<ellipse cx="130" cy="${130+y}" rx="${r}" ry="${r*.16}" fill="none" stroke="currentColor" stroke-width="2" opacity=".5"/>`});
@@ -313,7 +321,7 @@ function globe(){
 const wait=ms=>new Promise(r=>setTimeout(r,ms));
 function route(r){
   if(r.token){S.token=r.token;ls.set('tf_token',r.token)}
-  S.score=r.score||0;S.twinUrl=r.twin_spotify||'';
+  S.score=r.score||0;S.twinUrl=r.twin_spotify||'';S.card=r.their_card||null;
   S.view=r.status==='connected'?'connected':r.status==='matched'?(r.you_said_yes?'waiting':'match'):r.status==='not_found'?(ls.del('tf_token'),S.token=null,'intro'):'nomatch';
   render();
 }
@@ -328,7 +336,7 @@ async function check(){if(!S.token||S.token==='demo-token')return;try{const r=aw
 function submit(){
   S.err='';
   const p={twin_sign:A.twin_sign,twin_city:A.twin_city.trim(),twin_age:+A.twin_age,twin_joined:`${A.twin_year}-${pad(A.twin_month)}-01`,
-    me_sign:A.me_sign,me_city:A.me_city.trim(),me_age:+A.me_age,me_joined:`${A.me_year}-${pad(A.me_month)}-01`,
+    me_sign:A.me_sign,me_city:A.me_city.trim(),me_age:+A.me_age,
     artists:A.artists,genre:A.genre.trim(),spotify_url:cleanUrl(A.spotify_url),email:A.email.trim()};
   searching(()=>api.submit(p),true);
 }
@@ -428,7 +436,7 @@ if(DEMO){
   app.appendChild(d);
   d.addEventListener('click',e=>{const v=e.target.dataset.d;if(!v)return;d.open=false;
     if(v==='wipe'){ls.del('tf_mock');ls.del('tf_token');S.token=null;toast('Demo data wiped');return}
-    S.score=93;S.twinUrl='https://open.spotify.com/user/spotify';if(!S.token)S.token='demo-token';
+    S.score=93;S.twinUrl='https://open.spotify.com/user/spotify';S.card={sign:'sagittarius',city:'london, england',age:27,joined:'2023-02-01'};if(!S.token)S.token='demo-token';
     if(v==='search'){S.view='search';render();return}
     S.view=v;if(v==='q')S.step=0;render()});
 }
