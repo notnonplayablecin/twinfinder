@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Twin Connections</title>
+<meta name="description" content="Every glowing line is two strangers whose Spotify twin cards pointed at each other.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: late-night, warm, a little awestruck. Few words, big numbers.
+   IDEA: the twin card's grainy neon globe, zoomed out to show everyone at once.
+   PICTURE: a slowly turning dark globe, neon land, soft glowing red arcs between twin cities.
+   COLOUR and TYPE: near-black with muted green, pink and blue glows; lime #cdf564 type; red #ff3b5c lines. Archivo Black + Inter.
+   LAYOUT: globe fills the screen; title top left; stats panel bottom right (stacks under the globe on phones). */
+:root{color-scheme:dark;--lime:#cdf564;--soft:rgba(205,245,100,.78);--red:#ff3b5c;--ink:#0b0b0d;--cream:#fff3e2;
+--display:'Archivo Black','Arial Black',Impact,sans-serif;--body:Inter,system-ui,-apple-system,'Segoe UI',sans-serif}
+*{box-sizing:border-box;margin:0;padding:0;min-width:0}
+html,body{height:100%}
+body{background:var(--ink);color:var(--lime);font:16px/1.5 var(--body);-webkit-font-smoothing:antialiased;overflow:hidden}
+.sky{position:fixed;inset:0;background:
+  radial-gradient(60% 45% at 12% 105%,rgba(47,143,90,.45),transparent 70%),
+  radial-gradient(55% 45% at 55% 112%,rgba(180,74,106,.45),transparent 70%),
+  radial-gradient(45% 40% at 98% 92%,rgba(74,91,214,.4),transparent 70%),
+  radial-gradient(50% 40% at 85% 0%,rgba(91,52,255,.22),transparent 70%),#0b0b0d}
+.grain{position:fixed;inset:0;pointer-events:none;opacity:.22;mix-blend-mode:overlay;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")}
+#globe{position:fixed;inset:0;cursor:grab}
+#globe:active{cursor:grabbing}
+.top{position:fixed;left:clamp(18px,4vw,48px);top:clamp(18px,4vh,44px);max-width:min(460px,88vw);pointer-events:none;z-index:2}
+.brand{display:flex;align-items:center;gap:8px;font:14px var(--display);color:var(--cream);margin-bottom:18px}
+.brand i{width:16px;height:16px;border-radius:50%;background:var(--lime);display:inline-block}
+h1{font:clamp(36px,6vw,58px)/1 var(--display);letter-spacing:-.035em;text-wrap:balance}
+.sub{color:var(--soft);margin-top:12px;max-width:36ch;font-size:16px}
+.count{margin-top:16px;display:flex;gap:18px;flex-wrap:wrap}
+.count b{display:block;font:28px/1 var(--display);letter-spacing:-.03em;color:var(--lime)}
+.count span{font-size:13px;color:var(--soft)}
+.panel{position:fixed;right:clamp(14px,3vw,40px);bottom:clamp(14px,3vh,40px);width:min(360px,calc(100vw - 28px));z-index:2;
+  background:rgba(14,14,18,.62);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border:1px solid rgba(205,245,100,.18);border-radius:24px;padding:20px 20px 18px}
+.stat{padding:10px 0;border-bottom:1px solid rgba(205,245,100,.12)}
+.stat:first-child{padding-top:0}
+.stat .l{font-size:13px;color:var(--soft)}
+.stat .v{font:21px/1.15 var(--display);letter-spacing:-.025em;margin-top:2px}
+.stat .d{font-size:13px;color:var(--cream);opacity:.8;margin-top:2px}
+.btn{display:grid;place-items:center;margin-top:16px;min-height:56px;border-radius:999px;text-decoration:none;color:#111;font:18px var(--display);
+  background:linear-gradient(90deg,#c8f53b,#12d6a8,#2dc8ff,#b84dff,#ff4fb8,#ff8a3d,#c8f53b);background-size:200% 100%;animation:shim 6s linear infinite}
+.btn:focus-visible{outline:3px solid var(--cream);outline-offset:3px}
+@keyframes shim{to{background-position:200% 0}}
+.note{font-size:12px;color:var(--cream);opacity:.6;margin-top:10px;text-align:center}
+.tip{font:13px/1.35 var(--body);color:var(--cream);background:rgba(10,10,12,.85);border:1px solid rgba(255,59,92,.5);border-radius:12px;padding:8px 10px}
+.tip b{font-family:var(--display);color:var(--lime);font-weight:400}
+.loading{position:fixed;inset:0;display:grid;place-items:center;color:var(--soft);font-weight:600;z-index:1;pointer-events:none;transition:opacity .6s}
+@media (max-width:640px){
+  body{overflow:auto}
+  #globe{position:relative;height:62vh}
+  .top{position:relative;left:auto;top:auto;padding:20px 18px 0}
+  .panel{position:relative;right:auto;bottom:auto;margin:0 auto 18px;width:calc(100% - 28px)}
+  .sky,.grain{position:fixed}
+}
+@media (prefers-reduced-motion:reduce){.btn{animation:none}}
+</style>
+</head>
+<body>
+<div class="sky"></div>
+<header class="top">
+  <div class="brand"><i></i>Hello Twin</div>
+  <h1>We’re all connected.</h1>
+  <p class="sub">Every glowing line is someone looking for their Spotify twin, from their city to the one on their card. The brightest lines have already found each other.</p>
+  <div class="count" id="count"></div>
+</header>
+<div id="globe" role="img" aria-label="Globe with lines between twin cities"></div>
+<div class="loading" id="loading">Spinning up the globe…</div>
+<aside class="panel" id="panel">
+  <div id="stats"></div>
+  <a class="btn" href="./">Find Your Twin</a>
+  <p class="note" id="note"></p>
+</aside>
+<div class="grain"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/globe.gl@2.46/dist/globe.gl.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/topojson-client@3.1.0/dist/topojson-client.min.js"></script>
+<script>
+{
+const CONFIG = {
+  SUPABASE_URL: 'https://hiuhfmwbecxkbesbigez.supabase.co',
+  SUPABASE_ANON_KEY: 'sb_publishable_sYYvrpVIrKfyxPG-dUfc9Q_wvkRMVwc'
+};
+
+/* lat, lng for every city on the form's built-in list */
+const C={'taipei, taiwan':[25.03,121.56],'new taipei, taiwan':[25.01,121.46],'taoyuan, taiwan':[24.99,121.3],'taichung, taiwan':[24.15,120.67],'tainan, taiwan':[22.99,120.21],'kaohsiung, taiwan':[22.63,120.3],'hsinchu, taiwan':[24.8,120.97],'keelung, taiwan':[25.13,121.74],
+'tokyo, japan':[35.68,139.69],'osaka, japan':[34.69,135.5],'kyoto, japan':[35.01,135.77],'yokohama, japan':[35.44,139.64],'nagoya, japan':[35.18,136.91],'fukuoka, japan':[33.59,130.4],'sapporo, japan':[43.06,141.35],
+'seoul, south korea':[37.57,126.98],'busan, south korea':[35.18,129.08],'incheon, south korea':[37.46,126.71],'shanghai, china':[31.23,121.47],'beijing, china':[39.9,116.41],'shenzhen, china':[22.54,114.06],'guangzhou, china':[23.13,113.26],
+'hong kong, hong kong':[22.32,114.17],'macau, macau':[22.2,113.54],'singapore, singapore':[1.35,103.82],'kuala lumpur, malaysia':[3.14,101.69],'penang, malaysia':[5.41,100.33],'bangkok, thailand':[13.76,100.5],'chiang mai, thailand':[18.79,98.98],
+'ho chi minh city, vietnam':[10.82,106.63],'hanoi, vietnam':[21.03,105.85],'manila, philippines':[14.6,120.98],'quezon city, philippines':[14.68,121.04],'cebu, philippines':[10.32,123.89],'jakarta, indonesia':[-6.21,106.85],'bali, indonesia':[-8.41,115.19],'surabaya, indonesia':[-7.26,112.75],
+'mumbai, india':[19.08,72.88],'delhi, india':[28.7,77.1],'bangalore, india':[12.97,77.59],'chennai, india':[13.08,80.27],'hyderabad, india':[17.39,78.49],
+'sydney, australia':[-33.87,151.21],'melbourne, australia':[-37.81,144.96],'brisbane, australia':[-27.47,153.03],'perth, australia':[-31.95,115.86],'adelaide, australia':[-34.93,138.6],'auckland, new zealand':[-36.85,174.76],'wellington, new zealand':[-41.29,174.78],
+'london, england':[51.51,-0.13],'manchester, england':[53.48,-2.24],'birmingham, england':[52.49,-1.89],'liverpool, england':[53.41,-2.98],'leeds, england':[53.8,-1.55],'bristol, england':[51.45,-2.59],'brighton, england':[50.82,-0.14],'newcastle, england':[54.98,-1.62],
+'glasgow, scotland':[55.86,-4.25],'edinburgh, scotland':[55.95,-3.19],'perth, scotland':[56.4,-3.43],'cardiff, wales':[51.48,-3.18],'belfast, northern ireland':[54.6,-5.93],'dublin, ireland':[53.35,-6.26],'cork, ireland':[51.9,-8.47],
+'paris, france':[48.86,2.35],'lyon, france':[45.76,4.84],'marseille, france':[43.3,5.37],'berlin, germany':[52.52,13.4],'hamburg, germany':[53.55,9.99],'munich, germany':[48.14,11.58],'cologne, germany':[50.94,6.96],'frankfurt, germany':[50.11,8.68],
+'amsterdam, netherlands':[52.37,4.9],'rotterdam, netherlands':[51.92,4.48],'brussels, belgium':[50.85,4.35],'antwerp, belgium':[51.22,4.4],'madrid, spain':[40.42,-3.7],'barcelona, spain':[41.39,2.17],'valencia, spain':[39.47,-0.38],'seville, spain':[37.39,-5.98],
+'lisbon, portugal':[38.72,-9.14],'porto, portugal':[41.16,-8.63],'milan, italy':[45.46,9.19],'rome, italy':[41.9,12.5],'naples, italy':[40.85,14.27],'turin, italy':[45.07,7.69],'zurich, switzerland':[47.38,8.54],'geneva, switzerland':[46.2,6.14],
+'stockholm, sweden':[59.33,18.07],'gothenburg, sweden':[57.71,11.97],'oslo, norway':[59.91,10.75],'copenhagen, denmark':[55.68,12.57],'helsinki, finland':[60.17,24.94],'warsaw, poland':[52.23,21.01],'kraków, poland':[50.06,19.94],'istanbul, turkey':[41.01,28.98],'ankara, turkey':[39.93,32.86],
+'new york, united states':[40.71,-74.01],'los angeles, united states':[34.05,-118.24],'san francisco, united states':[37.77,-122.42],'chicago, united states':[41.88,-87.63],'houston, united states':[29.76,-95.37],'dallas, united states':[32.78,-96.8],'austin, united states':[30.27,-97.74],'miami, united states':[25.76,-80.19],
+'atlanta, united states':[33.75,-84.39],'seattle, united states':[47.61,-122.33],'boston, united states':[42.36,-71.06],'washington dc, united states':[38.91,-77.04],'philadelphia, united states':[39.95,-75.17],'phoenix, united states':[33.45,-112.07],'denver, united states':[39.74,-104.99],'san diego, united states':[32.72,-117.16],
+'las vegas, united states':[36.17,-115.14],'portland, united states':[45.52,-122.68],'nashville, united states':[36.16,-86.78],'minneapolis, united states':[44.98,-93.27],'birmingham, united states':[33.52,-86.8],'london, united states':[37.13,-84.08],
+'toronto, canada':[43.65,-79.38],'vancouver, canada':[49.28,-123.12],'montreal, canada':[45.5,-73.57],'calgary, canada':[51.05,-114.07],'ottawa, canada':[45.42,-75.7],'london, canada':[42.98,-81.25],
+'mexico city, mexico':[19.43,-99.13],'guadalajara, mexico':[20.66,-103.35],'monterrey, mexico':[25.69,-100.32],'são paulo, brazil':[-23.55,-46.63],'rio de janeiro, brazil':[-22.91,-43.17],'buenos aires, argentina':[-34.6,-58.38],'santiago, chile':[-33.45,-70.67],
+'bogotá, colombia':[4.71,-74.07],'medellín, colombia':[6.24,-75.58],'lima, peru':[-12.05,-77.04],'dubai, united arab emirates':[25.2,55.27],'abu dhabi, united arab emirates':[24.45,54.38],'riyadh, saudi arabia':[24.71,46.68],'jeddah, saudi arabia':[21.49,39.19],'dammam, saudi arabia':[26.42,50.09],
+'doha, qatar':[25.29,51.53],'cairo, egypt':[30.04,31.24],'tel aviv, israel':[32.09,34.78],'lagos, nigeria':[6.52,3.38],'abuja, nigeria':[9.08,7.4],'johannesburg, south africa':[-26.2,28.05],'cape town, south africa':[-33.92,18.42],'nairobi, kenya':[-1.29,36.82]};
+
+/* shown only until the first real twins connect */
+const SAMPLE=[['taipei, taiwan','london, england',33,27,1],['london, england','taipei, taiwan',27,33,1],['hong kong, hong kong','singapore, singapore',24,25],['seoul, south korea','los angeles, united states',22,23],
+['tokyo, japan','são paulo, brazil',29,30],['manila, philippines','toronto, canada',26,26],['jeddah, saudi arabia','paris, france',31,30],['sydney, australia','berlin, germany',27,28],
+['mumbai, india','new york, united states',19,20],['taichung, taiwan','kaohsiung, taiwan',18,45],['mexico city, mexico','madrid, spain',34,33],['lagos, nigeria','london, england',25,24],['bangkok, thailand','melbourne, australia',28,28]]
+  .map(([a,b,aa,ba,m])=>({a,b,aa,ba,m:!!m}));
+
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const cap=t=>String(t||'').replace(/(^|[\s'-])(\p{L})/gu,(m,a,b)=>a+b.toUpperCase());
+const short=t=>cap(String(t).split(',')[0]);
+const km=(p,q)=>{const R=6371,r=x=>x*Math.PI/180,dLa=r(q[0]-p[0]),dLo=r(q[1]-p[1]);const h=Math.sin(dLa/2)**2+Math.cos(r(p[0]))*Math.cos(r(q[0]))*Math.sin(dLo/2)**2;return Math.round(2*R*Math.asin(Math.sqrt(h)))};
+const fmt=n=>n.toLocaleString('en-US');
+const ls={get(k){try{return JSON.parse(localStorage.getItem(k)||'null')}catch(e){return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+
+async function rpc(fn){
+  const k=CONFIG.SUPABASE_ANON_KEY;
+  const r=await fetch(CONFIG.SUPABASE_URL+'/rest/v1/rpc/'+fn,{method:'POST',headers:Object.assign({'Content-Type':'application/json',apikey:k},k.startsWith('eyJ')?{Authorization:'Bearer '+k}:{}),body:'{}'});
+  if(!r.ok)throw new Error('rpc');return r.json();
+}
+/* cities people added themselves: look them up once, then remember */
+async function locate(city){
+  if(C[city])return C[city];
+  const cache=ls.get('tc_geo')||{};if(cache[city])return cache[city];
+  try{const [name,country]=city.split(', ');
+    const r=await fetch('https://geocoding-api.open-meteo.com/v1/search?count=5&language=en&format=json&name='+encodeURIComponent(name));
+    const j=await r.json();const res=j.results||[];
+    const hit=res.find(x=>[x.country,x.admin1].some(v=>v&&v.toLowerCase()===(country||'').toLowerCase()))||res[0];
+    if(hit){cache[city]=[hit.latitude,hit.longitude];ls.set('tc_geo',cache);return cache[city]}
+  }catch(e){}
+  return null;
+}
+
+/* the globe's skin: dark grainy gradient, like the twin card */
+function skin(){
+  const c=document.createElement('canvas');c.width=2048;c.height=1024;const g=c.getContext('2d');
+  const oc=g.createLinearGradient(0,0,0,1024);oc.addColorStop(0,'#0d1030');oc.addColorStop(.5,'#111842');oc.addColorStop(1,'#0d1030');g.fillStyle=oc;g.fillRect(0,0,2048,1024);
+  const glow=(x,y,r,col,a)=>{const rg=g.createRadialGradient(x,y,0,x,y,r);rg.addColorStop(0,col);rg.addColorStop(1,'rgba(17,16,21,0)');g.globalAlpha=a;g.fillStyle=rg;g.fillRect(0,0,2048,1024);g.globalAlpha=1};
+  glow(300,800,520,'#2f8f5a',.22);glow(1100,900,600,'#b44a6a',.22);glow(1750,700,520,'#4a5bd6',.3);glow(800,150,500,'#5b34ff',.2);
+  const id=g.getImageData(0,0,2048,1024);for(let i=0;i<id.data.length;i+=4){const n=(Math.random()-.5)*16;id.data[i]+=n;id.data[i+1]+=n;id.data[i+2]+=n}g.putImageData(id,0,0);
+  return c.toDataURL('image/jpeg',.85);
+}
+
+const NE={'england':'United Kingdom','scotland':'United Kingdom','wales':'United Kingdom','northern ireland':'United Kingdom','united states':'United States of America'};
+
+async function main(){
+  let rows=[],sample=false;
+  try{rows=await rpc('list_searches')}catch(e){}
+  if(!Array.isArray(rows)||!rows.length){rows=SAMPLE;sample=true}
+
+  /* one line per city pair; A->B and B->A share a line */
+  const pairs={},cities={};let people=0,matched=0;
+  for(const r of rows){
+    const a=String(r.a).toLowerCase(),b=String(r.b).toLowerCase();
+    people++;if(r.m)matched++;
+    const k=[a,b].sort().join('|');
+    const p=pairs[k]||(pairs[k]={a,b,n:0,m:0,ages:[]});
+    p.n++;if(r.m)p.m++;p.ages.push([+r.aa,+r.ba]);
+  }
+  const arcs=[];
+  await Promise.all(Object.values(pairs).map(async p=>{
+    const [pa,pb]=await Promise.all([locate(p.a),locate(p.b)]);if(!pa||!pb)return;
+    const g=p.ages.slice().sort((x,y)=>Math.abs(y[0]-y[1])-Math.abs(x[0]-x[1]))[0];
+    arcs.push({...p,pa,pb,d:km(pa,pb),aa:g[0],ba:g[1],gap:Math.abs(g[0]-g[1])});
+    cities[p.a]=pa;cities[p.b]=pb;
+  }));
+
+  /* headline counts */
+  const total=arcs.reduce((s,x)=>s+x.d,0),countries=new Set(Object.keys(cities).map(c=>c.split(', ')[1]));
+  const mp=Math.floor(matched/2);
+  $('count').innerHTML=[[fmt(people),people===1?'person searching':'people searching'],[fmt(mp),mp===1?'twin match':'twin matches'],[fmt(countries.size),countries.size===1?'country':'countries'],[fmt(total),'km of connections']]
+    .map(([v,l])=>`<div><b>${esc(v)}</b><span>${esc(l)}</span></div>`).join('');
+
+  /* fun stats */
+  const by=(f,dir)=>arcs.slice().sort((x,y)=>dir*(f(y)-f(x)))[0];
+  const far=by(x=>x.d,1),near=by(x=>x.d,-1),gap=by(x=>x.gap,1);
+  const pair=x=>`${short(x.a)} to ${short(x.b)}`;
+  const stats=arcs.length?[
+    ['Longest Distance Twin',pair(far),`${fmt(far.d)} km apart`],
+    ['Shortest Distance Twin',pair(near),near.d<1?'Same city!':`${fmt(near.d)} km apart`],
+    ['Biggest Age Gap Twin',`${Math.min(gap.aa,gap.ba)} – ${Math.max(gap.aa,gap.ba)}`,`${gap.gap} years apart, ${pair(gap)}`]
+  ]:[['No twins yet','Be the first','Your line could be the first one here']];
+  $('stats').innerHTML=stats.map(([l,v,d])=>`<div class="stat"><p class="l">${esc(l)}</p><p class="v">${esc(v)}</p><p class="d">${esc(d)}</p></div>`).join('');
+  $('note').textContent=sample?'Sample data. Live searches show up here once people sign up.':'Live from everyone searching right now.';
+
+  /* globe */
+  if(typeof Globe!=='function'){$('loading').textContent='Couldn’t load the globe. Try refreshing.';return}
+  const el=$('globe');
+  const data=arcs.flatMap(x=>[{...x,glow:1},{...x,glow:0}]);
+  const G=Globe()(el)
+    .backgroundColor('rgba(0,0,0,0)')
+    .globeImageUrl(skin())
+    .showAtmosphere(true).atmosphereColor('#ff4f8a').atmosphereAltitude(.22)
+    .arcsData(data)
+    .arcStartLat(d=>d.pa[0]).arcStartLng(d=>d.pa[1]).arcEndLat(d=>d.pb[0]).arcEndLng(d=>d.pb[1])
+    .arcAltitudeAutoScale(.42)
+    .arcColor(d=>d.glow?(d.m?['rgba(255,59,92,.3)','rgba(255,110,150,.3)']:['rgba(255,59,92,.13)','rgba(255,90,130,.13)']):(d.m?['#ff3b5c','#ff9ab0']:['rgba(255,59,92,.8)','rgba(255,120,150,.8)']))
+    .arcStroke(d=>(d.glow?2.2:.45)*Math.min(2.2,1+Math.log2(d.n)*.4)*(d.m?1.35:1))
+    .arcDashLength(d=>d.glow?1:.45).arcDashGap(d=>d.glow?0:.25).arcDashInitialGap(()=>Math.random())
+    .arcDashAnimateTime(d=>d.glow?0:2600+d.d/6)
+    .arcLabel(d=>`<div class="tip"><b>${esc(short(d.a))} \u2194 ${esc(short(d.b))}</b><br>${fmt(d.d)} km \u00b7 ${d.n} ${d.n===1?'person':'people'} searching${d.m?' \u00b7 <b>matched!</b>':''}</div>`)
+    .pointsData(Object.entries(cities).map(([n,p])=>({n,lat:p[0],lng:p[1]})))
+    .pointLat('lat').pointLng('lng').pointColor(()=>'#ff3b5c').pointAltitude(.006).pointRadius(.32)
+    .pointLabel(d=>`<div class="tip"><b>${esc(cap(d.n))}</b></div>`)
+    .ringsData(Object.values(cities).map(p=>({lat:p[0],lng:p[1]})))
+    .ringColor(()=>t=>`rgba(255,59,92,${(1-t)*.7})`).ringMaxRadius(3.2).ringPropagationSpeed(1.4).ringRepeatPeriod(1800);
+  const ctr=G.controls();ctr.autoRotate=!matchMedia('(prefers-reduced-motion: reduce)').matches;ctr.autoRotateSpeed=.45;ctr.enableZoom=true;
+  const size=()=>{G.width(el.clientWidth).height(el.clientHeight)};size();addEventListener('resize',size);
+  const start=Object.values(cities)[0]||[25,121];G.pointOfView({lat:start[0]-10,lng:start[1]-40,altitude:2.3},0);
+  $('loading').style.opacity=0;
+
+  /* land with country borders (map file loads from a CDN) */
+  const res=innerWidth>700?'50m':'110m';
+  for(const url of [`https://cdn.jsdelivr.net/npm/world-atlas@2.0.2/countries-${res}.json`,`https://unpkg.com/world-atlas@2.0.2/countries-${res}.json`]){
+    try{
+      const topo=await (await fetch(url)).json();
+      const feats=topojson.feature(topo,topo.objects.countries).features;
+      const lit=new Set([...countries].map(c=>(NE[c]||cap(c)).toLowerCase()));
+      const on=f=>lit.has(String(f.properties.name).toLowerCase());
+      G.polygonsData(feats)
+       .polygonAltitude(f=>on(f)?.012:.006)
+       .polygonCapColor(f=>on(f)?'rgba(255,59,92,.22)':'rgba(46,42,66,.92)')
+       .polygonSideColor(()=>'rgba(20,18,30,.6)')
+       .polygonStrokeColor(f=>on(f)?'rgba(255,150,170,.9)':'rgba(205,245,100,.38)')
+       .polygonLabel(f=>`<div class="tip"><b>${esc(f.properties.name)}</b></div>`)
+       .polygonsTransitionDuration(0);
+      break;
+    }catch(e){}
+  }
+  /* city names on the globe */
+  G.labelsData(Object.entries(cities).map(([n,p])=>({t:short(n),lat:p[0],lng:p[1]})))
+   .labelLat('lat').labelLng('lng').labelText('t').labelSize(.55).labelDotRadius(0).labelColor(()=>'rgba(255,243,226,.9)')
+   .labelResolution(2).labelAltitude(.014);
+}
+main();
+}
+</script>
+</body>
+</html>
