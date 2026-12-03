@@ -1,0 +1,441 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Twin Finder</title>
+<meta name="description" content="Got a Spotify twin? Tell us what your card says and we'll find them.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: loud, playful, year-end recap energy. Short lines, big type.
+   IDEA: a story you tap through, one question per card, like a year-in-music recap.
+   PICTURE: each card is a flat colour field with big drifting shapes; the search is a spinning wireframe globe.
+   COLOUR and TYPE: hot pink, lime, electric blue, orange, ink, cream. Archivo Black for headlines, Inter for body.
+   LAYOUT: phone-sized story frame, progress segments on top, answers in the middle, one big button at the bottom. */
+:root{--pink:#ff4fb8;--lime:#c8f53b;--blue:#2d3cff;--orange:#ff6a1f;--teal:#12d6a8;--ink:#111;--cream:#fff3e2;--bg:var(--blue);--fg:var(--cream);--acc:var(--lime);--sh1:var(--pink);--sh2:var(--orange);
+--display:'Archivo Black','Arial Black',Impact,sans-serif;--body:Inter,system-ui,-apple-system,'Segoe UI',sans-serif}
+*{box-sizing:border-box;margin:0;padding:0;min-width:0}
+html,body{height:100%}
+body{font:16px/1.5 var(--body);background:#0b0b0b;color:var(--fg);-webkit-font-smoothing:antialiased;display:grid;place-items:center;overflow:hidden}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none}
+.app{position:relative;width:100%;max-width:480px;height:100dvh;background:var(--grad);color:var(--fg);overflow:hidden;overflow:clip;transition:background .6s ease,color .6s ease}
+@media(min-width:540px){.app{height:min(880px,calc(100dvh - 40px));border-radius:28px;box-shadow:0 30px 90px rgba(0,0,0,.55)}}
+.app{--grad:var(--bg)}
+.app[data-t=blue]{--bg:#3a35ff;--grad:linear-gradient(165deg,#1f2bff 0%,#5b34ff 45%,#b43cff 85%,#ff4fb8 125%);--fg:var(--cream);--acc:var(--lime);--sh1:#ff4fb8;--sh2:#ff8a3d}
+.app[data-t=pink]{--bg:#ff4fb8;--grad:linear-gradient(165deg,#ff8a3d 0%,#ff4fb8 50%,#b84dff 120%);--fg:var(--ink);--acc:var(--ink);--sh1:#ffd23d;--sh2:#5b34ff}
+.app[data-t=lime]{--bg:#c8f53b;--grad:linear-gradient(165deg,#f2ff6b 0%,#c8f53b 40%,#3ee0a8 115%);--fg:var(--ink);--acc:var(--ink);--sh1:#2dc8ff;--sh2:#ff4fb8}
+.app[data-t=orange]{--bg:#ff6a1f;--grad:linear-gradient(165deg,#ffb23d 0%,#ff6a1f 45%,#ff3d7a 115%);--fg:var(--ink);--acc:var(--ink);--sh1:#fff3e2;--sh2:#5b34ff}
+.app[data-t=ink]{--bg:#141020;--grad:radial-gradient(120% 70% at 85% 0%,#3b1f9e 0%,#141020 55%),#141020;--fg:var(--cream);--acc:var(--lime);--sh1:#2d3cff;--sh2:#ff4fb8}
+.app[data-t=teal]{--bg:#12d6a8;--grad:linear-gradient(165deg,#7df5cf 0%,#12d6a8 45%,#1b8cff 120%);--fg:var(--ink);--acc:var(--ink);--sh1:#ff4fb8;--sh2:#fff3e2}
+.app[data-t=party]{--bg:#070707;--grad:#070707;--fg:var(--cream);--acc:var(--lime);--sh1:#b84dff;--sh2:#ff4fb8}
+/* drifting shapes */
+.sh{position:absolute;pointer-events:none;transition:transform 1s cubic-bezier(.6,.1,.2,1),background .6s,border-color .6s,opacity .6s}
+.s1{width:380px;height:380px;border-radius:50%;background:radial-gradient(circle at 40% 40%,var(--sh1) 0%,color-mix(in srgb,var(--sh1) 60%,transparent) 45%,transparent 70%);filter:blur(14px);left:0;top:0}
+.s2{width:240px;height:460px;border-radius:130px;background:linear-gradient(180deg,var(--sh2),color-mix(in srgb,var(--sh2) 30%,transparent));filter:blur(10px);opacity:.9;left:0;top:0}
+.s3{width:260px;height:260px;border-radius:50%;border:26px solid var(--fg);opacity:.1;left:0;top:0}
+.stage{position:relative;z-index:1;height:100%;display:flex;flex-direction:column;padding:18px 22px 22px}
+.stage.in{animation:in .45s cubic-bezier(.2,.8,.2,1)}
+@keyframes in{from{opacity:0;transform:translateY(18px) scale(.98)}to{opacity:1;transform:none}}
+.bars{display:flex;gap:5px;margin-bottom:22px}
+.bars i{flex:1;height:4px;border-radius:4px;background:color-mix(in srgb,var(--fg) 28%,transparent);overflow:hidden}
+.bars i.d{background:var(--fg)}
+.brand{font:14px var(--display);letter-spacing:.01em;display:flex;align-items:center;gap:8px;margin-bottom:18px}
+.dot{width:18px;height:18px;border-radius:50%;background:var(--acc);display:inline-block}
+.kick{font-weight:800;font-size:14px;margin-bottom:8px;opacity:.85}
+h1{font:clamp(34px,9.5vw,46px)/1.02 var(--display);letter-spacing:-.02em;text-wrap:balance;margin-bottom:14px}
+h1.huge{font-size:clamp(46px,14vw,66px)}
+.sub{font-size:16px;max-width:34ch;opacity:.9}
+.body{flex:1;overflow-y:auto;overflow-x:hidden;padding:6px 2px 12px;margin:0 -2px;scrollbar-width:none}
+.body::-webkit-scrollbar{display:none}
+.grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:18px}
+.grid4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:12px}
+.wrap{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
+.chip{min-height:44px;padding:8px 14px;border-radius:999px;border:2px solid var(--fg);font-weight:700;font-size:15px;transition:transform .12s,background .15s,color .15s}
+.chip:active{transform:scale(.95)}
+.chip.on{background:var(--fg);color:var(--bg)}
+.chip.sign{border-radius:18px;padding:10px 4px;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:13px}
+.sym{font-size:26px;line-height:1.1;font-family:'Segoe UI Symbol','Apple Symbols',sans-serif}
+.lbl{display:block;font-weight:800;font-size:14px;margin:18px 0 6px}
+.big{width:100%;background:transparent;border:0;border-bottom:3px solid var(--fg);padding:8px 0;font:26px var(--display);outline:none;border-radius:0}
+.big::placeholder{color:currentColor;opacity:.35}
+.big:focus{border-bottom-color:var(--acc)}
+.field.lg{min-height:62px;font:20px var(--display);border-width:3px}
+.field{width:100%;min-height:48px;padding:10px 14px;border-radius:14px;border:2px solid var(--fg);background:color-mix(in srgb,var(--fg) 8%,transparent);font-size:16px;font-weight:600;outline:none;appearance:none}
+.field:focus{box-shadow:0 0 0 3px var(--acc)}
+select.field{background-image:linear-gradient(45deg,transparent 50%,currentColor 50%),linear-gradient(135deg,currentColor 50%,transparent 50%);background-position:calc(100% - 20px) 21px,calc(100% - 14px) 21px;background-size:6px 6px;background-repeat:no-repeat;padding-right:34px}
+select.field option{color:#111}
+.row2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.hint{font-size:13px;opacity:.75;margin-top:8px}
+.err{font-size:14px;font-weight:700;margin-top:10px;min-height:20px}
+.age{display:flex;align-items:center;justify-content:center;gap:18px;margin:34px 0 18px}
+.age b{font:clamp(96px,30vw,140px)/1 var(--display);letter-spacing:-.04em;min-width:2ch;text-align:center}
+.round{width:56px;height:56px;border-radius:50%;border:3px solid var(--fg);font:28px var(--display);display:grid;place-items:center}
+input[type=range]{width:100%;accent-color:var(--fg);height:44px}
+.years{display:flex;gap:8px;overflow-x:auto;scroll-snap-type:x mandatory;padding:4px 2px 8px;margin-top:10px;scrollbar-width:none}
+.years::-webkit-scrollbar{display:none}
+.years .chip{flex:none;scroll-snap-align:center}
+.sugs{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.picked{display:flex;flex-direction:column;gap:10px;margin-top:18px}
+.pick{display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:18px;background:var(--fg);color:var(--bg);font:20px var(--display)}
+.pick span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pick .n{width:34px;height:34px;border-radius:50%;background:var(--bg);color:var(--fg);display:grid;place-items:center;font-size:16px;flex:none}
+.pick button{width:36px;height:36px;font-size:20px;flex:none}
+.slot{padding:14px;border-radius:18px;border:2px dashed var(--fg);opacity:.5;font-weight:700}
+.nav{display:flex;gap:10px;align-items:center;padding-top:12px}
+.btn{flex:1;min-height:58px;border-radius:999px;background:var(--acc);color:var(--bg);font:18px var(--display);letter-spacing:.01em;transition:transform .12s,opacity .2s}
+.app[data-t=blue] .btn,.app[data-t=ink] .btn{color:var(--ink)}
+.btn:active{transform:scale(.97)}
+.btn:disabled{opacity:.35;cursor:not-allowed}
+.btn.ghost{background:color-mix(in srgb,var(--bg) 45%,transparent);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);color:var(--fg);border:3px solid var(--fg)}
+.back{width:58px;height:58px;border-radius:50%;border:3px solid var(--fg);font:22px var(--display);flex:none}
+.link{font-weight:700;text-decoration:underline;text-underline-offset:3px;font-size:14px;padding:10px 4px}
+.center{flex:1;display:flex;flex-direction:column;justify-content:safe center;min-height:0;text-align:left}
+.face{font:clamp(100px,30vw,150px)/.9 var(--display);letter-spacing:-.06em;margin-bottom:18px}
+.pct{font:clamp(72px,22vw,108px)/1 var(--display);letter-spacing:-.05em}
+.card{margin-top:18px;padding:18px;border-radius:22px;background:var(--fg);color:var(--bg)}
+.card p{font-weight:700}
+.card .l{font-size:13px;opacity:.7;font-weight:600}
+.stack{display:flex;flex-direction:column;gap:10px}
+.mini{display:flex;gap:6px;flex-wrap:wrap;margin-top:12px}
+.mini span{padding:6px 12px;border-radius:999px;border:2px solid currentColor;font-size:13px;font-weight:700}
+/* globe */
+.globe{width:min(260px,70vw);aspect-ratio:1;margin:10px auto 26px;position:relative}
+.globe svg{width:100%;height:100%;overflow:visible}
+.globe .mer{transform-box:fill-box;transform-origin:center;animation:spin 3s linear infinite}
+@keyframes spin{0%{transform:scaleX(1)}50%{transform:scaleX(0)}100%{transform:scaleX(-1)}}
+.globe .orb{transform-origin:130px 130px;animation:orb 2.4s linear infinite}
+@keyframes orb{to{transform:rotate(360deg)}}
+.ticker{font:20px var(--display);text-align:center;min-height:56px}
+.toast{position:absolute;left:50%;bottom:96px;transform:translate(-50%,20px);background:var(--ink);color:var(--cream);padding:10px 16px;border-radius:999px;font-weight:700;font-size:14px;opacity:0;transition:.25s;z-index:5;pointer-events:none;white-space:nowrap}
+.toast.on{opacity:1;transform:translate(-50%,0)}
+.modal{position:absolute;inset:0;z-index:6;background:rgba(0,0,0,.82);display:none;flex-direction:column;align-items:center;justify-content:center;padding:20px;gap:14px;color:var(--cream)}
+.modal.on{display:flex}
+.modal img{max-height:68%;max-width:100%;border-radius:16px}
+.modal p{font-weight:700;text-align:center;font-size:15px}
+.demo{position:absolute;z-index:7;right:10px;top:10px;font-size:12px}
+.demo summary{list-style:none;cursor:pointer;background:var(--ink);color:var(--lime);padding:6px 10px;border-radius:999px;font-weight:800}
+.demo div{display:flex;flex-direction:column;gap:4px;margin-top:6px;background:var(--ink);padding:8px;border-radius:12px}
+.demo button{color:var(--cream);text-align:left;padding:6px 8px;border-radius:8px;font-weight:600}
+.demo button:hover{background:#333}
+.rainbow{background:linear-gradient(90deg,#c8f53b,#12d6a8,#2dc8ff,#5b34ff,#b84dff,#ff4fb8,#ff8a3d,#c8f53b);background-size:200% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:shim 5s linear infinite}
+@keyframes shim{to{background-position:200% 0}}
+.card.party{background:linear-gradient(#121212,#121212) padding-box,linear-gradient(120deg,#c8f53b,#12d6a8,#5b34ff,#ff4fb8,#ff8a3d) border-box;border:3px solid transparent;color:var(--cream)}
+.btn.grad{background:linear-gradient(90deg,#c8f53b,#12d6a8,#2dc8ff,#b84dff,#ff4fb8,#ff8a3d);background-size:200% 100%;animation:shim 5s linear infinite;color:#111!important}
+.badge{display:inline-block;padding:6px 14px;border-radius:999px;background:linear-gradient(90deg,#ff4fb8,#ff8a3d);color:#111;font:14px var(--display)}
+.burst{position:absolute;left:50%;top:30%;width:520px;height:520px;margin:-260px 0 0 -260px;border-radius:50%;background:conic-gradient(from 0deg,#c8f53b,#12d6a8,#2dc8ff,#5b34ff,#b84dff,#ff4fb8,#ff8a3d,#c8f53b);filter:blur(70px);opacity:.35;animation:orb 14s linear infinite;pointer-events:none}
+.confetti{position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:0}
+.confetti i{position:absolute;top:-20px;width:10px;height:16px;border-radius:3px;animation:fall linear infinite}
+@keyframes fall{to{transform:translateY(960px) rotate(720deg)}}
+.dimmer{position:absolute;inset:0;background:#000;opacity:0;transition:opacity .6s;pointer-events:none}
+.app.dim .dimmer{opacity:.32}
+.combo{position:relative}
+.opts{position:absolute;left:0;right:0;top:calc(100% + 6px);z-index:4;background:#fff3e2;color:#111;border-radius:16px;box-shadow:0 16px 40px rgba(0,0,0,.35);overflow:hidden;display:none}
+.opts.on{display:block}
+.opts button{display:block;width:100%;text-align:left;padding:12px 16px;min-height:44px;font-weight:600;color:#111}
+.opts button b{font-weight:800}
+.opts button:hover,.opts button.hi{background:#ffd9ef}
+.opts p{padding:12px 16px;font-size:14px;opacity:.7}
+.picked-ok{font-size:13px;font-weight:700;margin-top:6px}
+.foot{font-size:12px;opacity:.6;margin-top:10px}
+:focus-visible{outline:3px solid var(--acc);outline-offset:3px}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<main class="app" id="app" data-t="blue">
+  <div class="sh s1" id="s1"></div><div class="sh s2" id="s2"></div><div class="sh s3" id="s3"></div><div class="dimmer"></div>
+  <div class="stage" id="stage"></div>
+  <div class="toast" id="toast"></div>
+  <div class="modal" id="modal"><img id="storyImg" alt="Your story image"><p>Press and hold the image to save it, then post it to your story.</p><button class="btn" id="closeModal" style="flex:none;padding:0 28px">Done</button></div>
+</main>
+<script>
+{
+/* ======= SETUP: paste your Supabase details here. Leave blank for demo mode. ======= */
+const CONFIG = {
+  SUPABASE_URL: 'https://hiuhfmwbecxkbesbigez.supabase.co',       // e.g. https://abcdefgh.supabase.co
+  SUPABASE_ANON_KEY: 'sb_publishable_sYYvrpVIrKfyxPG-dUfc9Q_wvkRMVwc',  // Supabase > Project Settings > API > anon public key
+  SITE_URL: 'twinfinder.vercel.app'  // your live URL, printed on the story image
+};
+const DEMO = !CONFIG.SUPABASE_URL;
+
+const SIGNS=[['aries','Aries','♈'],['taurus','Taurus','♉'],['gemini','Gemini','♊'],['cancer','Cancer','♋'],['leo','Leo','♌'],['virgo','Virgo','♍'],['libra','Libra','♎'],['scorpio','Scorpio','♏'],['sagittarius','Sagittarius','♐'],['capricorn','Capricorn','♑'],['aquarius','Aquarius','♒'],['pisces','Pisces','♓']];
+const MONTHS=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const NOW_Y=new Date().getFullYear();
+const YEARS=[];for(let y=NOW_Y;y>=2008;y--)YEARS.push(y);
+const GENRES=['Pop','Hip-Hop','Rap','R&B','Indie','Alternative','Rock','K-Pop','J-Pop','Mandopop','Cantopop','Latin','Reggaeton','EDM','House','Techno','Country','Folk','Singer-Songwriter','Jazz','Soul','Classical','Lo-fi','Metal','Punk','Afrobeats','Bedroom Pop','Trap','Anime','Soundtrack'];
+const ARTISTS=['Taylor Swift','Bad Bunny','The Weeknd','Drake','Billie Eilish','Kendrick Lamar','SZA','Sabrina Carpenter','Chappell Roan','Olivia Rodrigo','Ariana Grande','Lana Del Rey','Tyler, The Creator','Frank Ocean','Mitski','Phoebe Bridgers','Radiohead','Arctic Monkeys','Tame Impala','The 1975','Harry Styles','Dua Lipa','Doja Cat','Travis Scott','Kanye West','Post Malone','Ed Sheeran','Coldplay','Imagine Dragons','Bruno Mars','Lady Gaga','Rihanna','Beyoncé','Charli xcx','Troye Sivan','Rosalía','Karol G','Peso Pluma','Feid','J Balvin','BTS','Jung Kook','BLACKPINK','ROSÉ','NewJeans','Stray Kids','SEVENTEEN','TWICE','aespa','IU','Jay Chou','Eason Chan','G.E.M.','Mayday','JJ Lin','Hikaru Utada','YOASOBI','Kenshi Yonezu','Fujii Kaze','Joji','keshi','Laufey','Clairo','beabadoobee','Steve Lacy','Daniel Caesar','Giveon','Brent Faiyaz','Childish Gambino','Mac Miller','J. Cole','Lil Uzi Vert','Playboi Carti','Metro Boomin','21 Savage','Future','Gracie Abrams','Noah Kahan','Zach Bryan','Morgan Wallen','Hozier','Lorde','Florence + The Machine','Gorillaz','Daft Punk','Fred again..','Kaytranada','Disclosure','Calvin Harris','Avicii','Fleetwood Mac','The Beatles','Queen','Michael Jackson','Linkin Park','Paramore','Deftones','Nirvana','Red Hot Chili Peppers','Mac DeMarco','Cigarettes After Sex','Bon Iver','The Marías','Djo','Benson Boone','Tate McRae','Doechii','Kehlani','Summer Walker','Lizzy McAlpine','Ella Langley'];
+const CITY_GROUPS={'Taiwan':['Taipei','New Taipei','Taoyuan','Taichung','Tainan','Kaohsiung','Hsinchu','Keelung','Other Taiwan'],
+'Japan':['Tokyo','Osaka','Kyoto','Yokohama','Nagoya','Fukuoka','Sapporo'],'South Korea':['Seoul','Busan','Incheon'],'China':['Shanghai','Beijing','Shenzhen','Guangzhou'],
+'Hong Kong':['Hong Kong'],'Macau':['Macau'],'Singapore':['Singapore'],'Malaysia':['Kuala Lumpur','Penang'],'Thailand':['Bangkok','Chiang Mai'],'Vietnam':['Ho Chi Minh City','Hanoi'],
+'Philippines':['Manila','Quezon City','Cebu'],'Indonesia':['Jakarta','Bali','Surabaya'],'India':['Mumbai','Delhi','Bangalore','Chennai','Hyderabad'],
+'Australia':['Sydney','Melbourne','Brisbane','Perth','Adelaide'],'New Zealand':['Auckland','Wellington'],
+'England':['London','Manchester','Birmingham','Liverpool','Leeds','Bristol','Brighton','Newcastle'],'Scotland':['Glasgow','Edinburgh','Perth'],'Wales':['Cardiff'],'Northern Ireland':['Belfast'],'Ireland':['Dublin','Cork'],
+'France':['Paris','Lyon','Marseille'],'Germany':['Berlin','Hamburg','Munich','Cologne','Frankfurt'],'Netherlands':['Amsterdam','Rotterdam'],'Belgium':['Brussels','Antwerp'],
+'Spain':['Madrid','Barcelona','Valencia','Seville'],'Portugal':['Lisbon','Porto'],'Italy':['Milan','Rome','Naples','Turin'],'Switzerland':['Zurich','Geneva'],
+'Sweden':['Stockholm','Gothenburg'],'Norway':['Oslo'],'Denmark':['Copenhagen'],'Finland':['Helsinki'],'Poland':['Warsaw','Krak\u00f3w'],'Turkey':['Istanbul','Ankara'],
+'United States':['New York','Los Angeles','San Francisco','Chicago','Houston','Dallas','Austin','Miami','Atlanta','Seattle','Boston','Washington DC','Philadelphia','Phoenix','Denver','San Diego','Las Vegas','Portland','Nashville','Minneapolis','Birmingham','London'],
+'Canada':['Toronto','Vancouver','Montreal','Calgary','Ottawa','London'],'Mexico':['Mexico City','Guadalajara','Monterrey'],
+'Brazil':['S\u00e3o Paulo','Rio de Janeiro'],'Argentina':['Buenos Aires'],'Chile':['Santiago'],'Colombia':['Bogot\u00e1','Medell\u00edn'],'Peru':['Lima'],
+'United Arab Emirates':['Dubai','Abu Dhabi'],'Saudi Arabia':['Riyadh','Jeddah','Dammam'],'Qatar':['Doha'],'Egypt':['Cairo'],'Israel':['Tel Aviv'],
+'Nigeria':['Lagos','Abuja'],'South Africa':['Johannesburg','Cape Town'],'Kenya':['Nairobi']};
+
+/* ---------- tiny helpers ---------- */
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad=n=>String(n).padStart(2,'0');
+const norm=s=>String(s||'').toLowerCase().normalize('NFKC').trim().replace(/^the\s+/,'').replace(/[\s\p{P}\p{S}]+/gu,'');
+const cityNorm=s=>norm(s).replace(/city$/,'');
+const ls={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}},del(k){try{localStorage.removeItem(k)}catch(e){}}};
+const uuid=()=>(crypto.randomUUID?crypto.randomUUID():'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g,c=>{const r=Math.random()*16|0;return(c=='x'?r:(r&3|8)).toString(16)}));
+const signOf=v=>SIGNS.find(s=>s[0]===v)||['','',''];
+const cleanUrl=u=>String(u||'').trim().split('?')[0];
+const urlOk=u=>/^https:\/\/open\.spotify\.com\/user\/[^/\s]+$/.test(cleanUrl(u));
+const emailOk=e=>!e||/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e);
+
+/* ---------- state ---------- */
+const blank={twin_sign:'',twin_city:'',twin_age:25,twin_month:'',twin_year:'',artists:[],genre:'',genre_other:false,me_sign:'',me_city:'',me_age:'',me_month:'',me_year:'',spotify_url:'',email:''};
+const A=Object.assign({},blank,ls.get('tf_draft',{}));
+const S={view:'intro',step:0,token:new URLSearchParams(location.search).get('t')||ls.get('tf_token',null),score:0,twinUrl:'',youYes:false,err:'',poll:null,q:''};
+const save=()=>ls.set('tf_draft',A);
+
+/* ---------- API: Supabase or local demo ---------- */
+async function rpc(fn,args){
+  const r=await fetch(CONFIG.SUPABASE_URL.replace(/\/$/,'')+'/rest/v1/rpc/'+fn,{method:'POST',headers:{'Content-Type':'application/json',apikey:CONFIG.SUPABASE_ANON_KEY,Authorization:'Bearer '+CONFIG.SUPABASE_ANON_KEY},body:JSON.stringify(args)});
+  const j=await r.json().catch(()=>({}));
+  if(!r.ok)throw new Error(j.message||'Something went wrong. Try again?');
+  return j;
+}
+const mock={
+  db(){return ls.get('tf_mock',{entries:[],matches:[]})},
+  dir(x,y){return(x.twin_sign===y.me_sign?15:0)+(x.twin_joined===y.me_joined?20:0)+(x.twin_age===y.me_age?10:Math.abs(x.twin_age-y.me_age)===1?7:0)+(x.twin_city===y.me_city?15:0)+15*x.artists.filter(a=>y.artists.includes(a)).length+(x.genre===y.genre?10:0)},
+  status(d,t){const e=d.entries.find(e=>e.token===t);if(!e)return{status:'not_found'};if(!e.match_id)return{status:'searching'};
+    const m=d.matches.find(m=>m.id===e.match_id),mine=m.a_id===e.id,me=mine?m.a_yes:m.b_yes,them=mine?m.b_yes:m.a_yes,tw=d.entries.find(x=>x.id===(mine?m.b_id:m.a_id));
+    return me&&them?{status:'connected',score:m.score,twin_spotify:tw.spotify_url}:{status:'matched',score:m.score,you_said_yes:!!me}},
+  async submit(p){const d=this.db();const arts=[...new Set(p.artists.map(norm))].sort();if(arts.length!==2)throw new Error('Pick 2 different artists');
+    const e={id:d.entries.length+1,token:uuid(),twin_sign:p.twin_sign,twin_city:cityNorm(p.twin_city),twin_age:+p.twin_age,twin_joined:p.twin_joined,me_sign:p.me_sign,me_city:cityNorm(p.me_city),me_age:+p.me_age,me_joined:p.me_joined,artists:arts,genre:norm(p.genre),spotify_url:p.spotify_url,match_id:null};
+    d.entries.push(e);let best=null,bs=0;
+    for(const c of d.entries){if(c.id===e.id||c.match_id||c.me_sign!==e.twin_sign||c.twin_sign!==e.me_sign||c.me_joined!==e.twin_joined||c.twin_joined!==e.me_joined||Math.abs(c.me_age-e.twin_age)>1||Math.abs(c.twin_age-e.me_age)>1)continue;
+      const s=(this.dir(e,c)+this.dir(c,e))/2;if(s>bs){bs=s;best=c}}
+    if(best&&bs>=80){const m={id:d.matches.length+1,a_id:best.id,b_id:e.id,score:Math.min(99,Math.round(bs)),a_yes:null,b_yes:null};d.matches.push(m);best.match_id=e.match_id=m.id}
+    ls.set('tf_mock',d);return Object.assign({token:e.token},this.status(d,e.token))},
+  async get(t){return this.status(this.db(),t)},
+  async respond(t,yes){const d=this.db(),e=d.entries.find(e=>e.token===t);if(e&&e.match_id){const m=d.matches.find(m=>m.id===e.match_id);if(m.a_id===e.id)m.a_yes=yes;else m.b_yes=yes;if(!yes)d.entries.forEach(x=>{if(x.id===m.a_id||x.id===m.b_id)x.match_id=null})}ls.set('tf_mock',d);return this.status(d,t)}
+};
+const api=DEMO?mock:{submit:p=>rpc('submit_entry',{p}),get:t=>rpc('get_status',{p_token:t}),respond:(t,y)=>rpc('respond_match',{p_token:t,p_yes:y})};
+
+/* ---------- question steps ---------- */
+const signGrid=k=>`<div class="grid3">${SIGNS.map(([v,n,s])=>`<button class="chip sign ${A[k]===v?'on':''}" data-set="${k}" data-val="${v}" aria-pressed="${A[k]===v}"><span class="sym">${s}︎</span>${n}</button>`).join('')}</div>`;
+const CITY_LIST=Object.entries(CITY_GROUPS).flatMap(([c,l])=>l.map(x=>x.startsWith('Other ')?x:`${x}, ${c}`));
+const cityBox=(k,lg)=>`<div class="combo"><input class="field${lg?' lg':''}" id="c_${k}" data-city="${k}" value="${esc(A[k])}" placeholder="Start typing a city" autocomplete="off" role="combobox" aria-autocomplete="list" aria-expanded="false"><div class="opts" id="o_${k}" role="listbox"></div></div>`;
+function cityMatches(q){q=norm(q);if(!q)return[];const hits=CITY_LIST.filter(c=>norm(c).includes(q));return hits.sort((a,b)=>(norm(a).startsWith(q)?0:1)-(norm(b).startsWith(q)?0:1)).slice(0,7)}
+const cityOpts=sel=>`<option value="">Pick a city</option>`+Object.entries(CITY_GROUPS).map(([c,l])=>`<optgroup label="${esc(c)}">${l.map(x=>{const v=x.startsWith('Other ')?x:`${x}, ${c}`;return `<option value="${esc(v)}" ${sel===v?'selected':''}>${esc(v)}</option>`}).join('')}</optgroup>`).join('');
+const opts=(arr,sel,ph)=>`<option value="">${ph}</option>`+arr.map(([v,l])=>`<option value="${esc(v)}" ${String(sel)===String(v)?'selected':''}>${esc(l)}</option>`).join('');
+const STEPS=[
+ {t:'blue',dim:1,kick:'About you',title:'Your Card',btn:'Start your search',html:()=>`<p class="sub">Your Twin is looking for you, they just need these 4 things.</p>
+   <label class="lbl" for="mSign">Your star sign</label><select class="field" id="mSign" data-in="me_sign">${opts(SIGNS.map(s=>[s[0],s[2]+'\uFE0E '+s[1]]),A.me_sign,'Pick one')}</select>
+   <label class="lbl" for="mCity">Your city</label>${cityBox('me_city')}
+   <label class="lbl" for="mAge">Your age</label><select class="field" id="mAge" data-in="me_age">${opts(Array.from({length:63},(_,i)=>[i+18,i+18]),A.me_age,'Age')}</select>
+   <span class="lbl">You joined Spotify</span><div class="row2"><select class="field" aria-label="Month you joined" data-in="me_month">${opts(MONTHS.map((m,i)=>[i+1,m]),A.me_month,'Month')}</select><select class="field" aria-label="Year you joined" data-in="me_year">${opts(YEARS.map(y=>[y,y]),A.me_year,'Year')}</select></div>`,
+   ok:()=>A.me_sign&&CITY_LIST.includes(A.me_city)&&A.me_age&&A.me_month&&A.me_year},
+ {t:'ink',kick:'Your twin',title:'What’s their star sign?',html:()=>signGrid('twin_sign'),ok:()=>!!A.twin_sign},
+ {t:'pink',kick:'Your twin',title:'What city are they in?',html:()=>`<label class="lbl" for="c_twin_city">Their city</label>${cityBox('twin_city',1)}<p class="hint">Start typing, then pick the closest match to what the card says.</p>`,ok:()=>CITY_LIST.includes(A.twin_city)},
+ {t:'lime',kick:'Your twin',title:'How old are they?',html:()=>`<div class="age"><button class="round" data-age="-1" aria-label="Younger">−</button><b id="ageV">${A.twin_age}</b><button class="round" data-age="1" aria-label="Older">+</button></div><input type="range" min="18" max="70" value="${A.twin_age}" data-in="twin_age" aria-label="Age"><p class="hint">18+ only.</p>`,ok:()=>A.twin_age>=18},
+ {t:'orange',kick:'Your twin',title:'When did they join Spotify?',html:()=>`<span class="lbl">Month</span><div class="grid4">${MONTHS.map((m,i)=>`<button class="chip ${+A.twin_month===i+1?'on':''}" data-set="twin_month" data-val="${i+1}">${m}</button>`).join('')}</div><span class="lbl">Year</span><div class="years">${YEARS.map(y=>`<button class="chip ${+A.twin_year===y?'on':''}" data-set="twin_year" data-val="${y}">${y}</button>`).join('')}</div>`,ok:()=>A.twin_month&&A.twin_year},
+ {t:'blue',kick:'You both love',title:'Select the 2 artists mentioned',html:artistsHtml,ok:()=>A.artists.length===2},
+ {t:'teal',kick:'You both love',title:'Select the top genre',html:()=>`<div class="wrap">${GENRES.map(g=>`<button class="chip ${!A.genre_other&&A.genre===g?'on':''}" data-set="genre" data-val="${esc(g)}">${esc(g)}</button>`).join('')}<button class="chip ${A.genre_other?'on':''}" data-other="1">Other</button></div>${A.genre_other?`<label class="lbl" for="gOther">Type the genre</label><input class="field" id="gOther" data-in="genre" value="${esc(A.genre)}" placeholder="e.g. Shoegaze" autocomplete="off">`:''}`,ok:()=>A.genre.trim().length>1},
+ {t:'lime',kick:'Last step',title:'Link to your Spotify',final:true,html:()=>`<label class="lbl" for="url">Your profile link</label><input class="field" id="url" data-in="spotify_url" inputmode="url" placeholder="https://open.spotify.com/user/..." value="${esc(A.spotify_url)}">
+   <p class="hint">Spotify app: tap your profile, then ⋯, then Share, then Copy link.</p>
+   <label class="lbl" for="em">Email (optional)</label><input class="field" id="em" type="email" data-in="email" placeholder="you@email.com" value="${esc(A.email)}">
+   <p class="hint">We’ll let you know when your twin shows up. Your link is only shared if you both say yes.</p><p class="err" id="err">${esc(S.err)}</p>`,
+   ok:()=>urlOk(A.spotify_url)&&emailOk(A.email)}
+];
+function artistsHtml(){
+  const slots=[0,1].map(i=>A.artists[i]?`<div class="pick"><span class="n">${i+1}</span><span>${esc(A.artists[i])}</span><button data-rm="${i}" aria-label="Remove ${esc(A.artists[i])}">×</button></div>`:`<div class="slot">Artist ${i+1}</div>`).join('');
+  return `<div class="picked">${slots}</div>${A.artists.length<2?`<input class="big" id="aq" data-q placeholder="Search artists" value="${esc(S.q)}" autocomplete="off" style="margin-top:18px"><div class="sugs" id="sugs">${sugs()}</div>`:''}`;
+}
+function sugs(){
+  const q=norm(S.q),taken=A.artists.map(norm);
+  let list=ARTISTS.filter(a=>!taken.includes(norm(a))&&(!q||norm(a).includes(q))).slice(0,q?10:14);
+  let h=list.map(a=>`<button class="chip" data-artist="${esc(a)}">${esc(a)}</button>`).join('');
+  if(q&&!ARTISTS.some(a=>norm(a)===q))h+=`<button class="chip on" data-artist="${esc(S.q.trim())}">+ Add “${esc(S.q.trim())}”</button>`;
+  return h;
+}
+
+/* ---------- shapes per screen ---------- */
+const POS=[[[190,-170],[-110,600],[-90,160]],[[-150,-190],[280,610],[240,330]],[[220,-200],[-60,620],[-110,380]],[[-170,-160],[300,580],[250,60]],[[200,-150],[-130,630],[-80,520]]];
+function shapes(n){const p=POS[n%POS.length];['s1','s2','s3'].forEach((id,i)=>$(id).style.transform=`translate(${p[i][0]}px,${p[i][1]}px) rotate(${(n%3-1)*14+(i===1?-18:0)}deg)`)}
+
+/* ---------- render ---------- */
+const st=$('stage'),app=$('app');
+let shapeN=0;
+function show(t,html,dim){app.dataset.t=t;app.classList.toggle('dim',!!dim);shapes(shapeN++);st.innerHTML=html;st.classList.remove('in');void st.offsetWidth;st.classList.add('in')}
+const bars=i=>`<div class="bars">${STEPS.map((_,j)=>`<i class="${j<=i?'d':''}"></i>`).join('')}</div>`;
+const brand=`<div class="brand"><span class="dot"></span>Twin Finder</div>`;
+const statusLink=()=>location.origin+location.pathname+'?t='+S.token;
+
+function render(){
+  clearInterval(S.poll);S.poll=null;
+  const v=S.view;
+  if(v==='intro')return show('blue',`${brand}<div class="center"><p class="kick">Got a Spotify twin on your card?</p><h1 class="huge">Find My Spotify Twin</h1><p class="sub">Tell us what your card says about your twin, if there\u2019s a match and you both want to connect you\u2019ll be able to see their Spotify profile.</p></div>
+    <div class="nav"><button class="btn" data-go="start">Start</button></div><p class="foot">Not affiliated with Spotify. 18+ only. Your info is only shared with your Twin if you both select yes.</p>`,true);
+  if(v==='q'){const s=STEPS[S.step];
+    show(s.t,`${bars(S.step)}<p class="kick">${s.kick}</p><h1>${s.title}</h1><div class="body">${s.html()}</div>
+    <div class="nav">${S.step?'<button class="back" data-go="back" aria-label="Back">←</button>':''}<button class="btn" id="next" data-go="next" ${s.ok()?'':'disabled'}>${s.btn||(s.final?'Find my twin':'Next')}</button></div>`,s.dim);return}
+  if(v==='search')return show('ink',`${brand}<div class="center"><div class="globe">${globe()}</div><p class="ticker" id="tick">Searching the world…</p></div>`);
+  if(v==='nomatch'){
+    show('orange',`${brand}<div class="center"><div class="face">:(</div><h1>Your twin might not be on here yet!</h1><p class="sub">Share this on your story to continue the search. We’ll keep looking in the meantime.</p></div>
+    <div class="stack"><button class="btn" data-go="share">Share to my story</button><button class="btn ghost" data-go="copy">Copy my check-back link</button></div>
+    <p class="foot">This browser remembers you. Come back anytime, or open your link on another device. <button class="link" data-go="reset">Start over</button></p>`);
+    S.poll=setInterval(check,20000);return}
+  if(v==='match')return show('lime',`${brand}<div class="center"><div class="face">:)</div><h1>We found a match!</h1><p class="sub">There’s a</p><div class="pct">${S.score}%</div><p class="sub" style="font-weight:700">chance this is your twin. Do you want to connect?</p></div>
+    <div class="nav"><button class="btn ghost" data-go="no">Not them</button><button class="btn" data-go="yes">Yes, connect</button></div>`);
+  if(v==='waiting'){show('pink',`${brand}<div class="center"><div class="face">:)</div><h1>You said yes!</h1><p class="sub">Now we’re waiting on your twin. Their profile pops up here the moment they say yes too.</p></div>
+    <div class="stack"><button class="btn" data-go="check">Check again</button><button class="btn ghost" data-go="copy">Copy my check-back link</button></div>`);S.poll=setInterval(check,15000);return}
+  if(v==='connected'){const cols=['#c8f53b','#12d6a8','#2dc8ff','#5b34ff','#b84dff','#ff4fb8','#ff8a3d','#fff3e2'];
+    const conf=Array.from({length:46},(_,i)=>`<i style="left:${Math.random()*100}%;background:${cols[i%cols.length]};animation-duration:${3+Math.random()*4}s;animation-delay:${-Math.random()*6}s"></i>`).join('');
+    return show('party',`<div class="burst"></div><div class="confetti">${conf}</div>${brand}<div class="center" style="position:relative"><p class="badge" style="align-self:flex-start;margin-bottom:14px">${S.score}% match</p><h1 class="huge rainbow">Meet your Twin.</h1>
+    <div class="card party"><p class="l">Your Spotify Twin</p><p style="font:22px var(--display);margin:4px 0 10px" class="rainbow">It\u2019s official!</p><p class="l" style="word-break:break-all">${esc(S.twinUrl)}</p></div>
+    <p class="sub" style="margin-top:14px">Open their profile and tap Follow to add them.</p></div>
+    <div class="nav" style="position:relative"><a class="btn grad" style="display:grid;place-items:center;text-decoration:none" href="${esc(S.twinUrl)}" target="_blank" rel="noopener">Open their Spotify \u2197</a></div>`)}
+  if(v==='error')return show('ink',`${brand}<div class="center"><div class="face">:/</div><h1>Something glitched.</h1><p class="sub">${esc(S.err)}</p></div><div class="nav"><button class="btn" data-go="retry">Try again</button></div>`);
+}
+function globe(){
+  let m='';for(let i=0;i<6;i++)m+=`<ellipse class="mer" cx="130" cy="130" rx="100" ry="100" fill="none" stroke="currentColor" stroke-width="3" style="animation-delay:${-i*0.5}s"/>`;
+  let l='';[-60,-30,0,30,60].forEach(y=>{const r=Math.sqrt(100*100-y*y);l+=`<ellipse cx="130" cy="${130+y}" rx="${r}" ry="${r*.16}" fill="none" stroke="currentColor" stroke-width="2" opacity=".5"/>`});
+  return `<svg viewBox="0 0 260 260" aria-hidden="true" style="color:var(--fg)"><circle cx="130" cy="130" r="100" fill="var(--blue)"/>${l}${m}<circle cx="130" cy="130" r="100" fill="none" stroke="currentColor" stroke-width="4"/>
+  <g class="orb"><circle cx="130" cy="12" r="10" fill="var(--lime)"/></g><g class="orb" style="animation-duration:3.6s;animation-direction:reverse"><circle cx="248" cy="130" r="7" fill="var(--pink)"/></g></svg>`;
+}
+
+/* ---------- flow ---------- */
+const wait=ms=>new Promise(r=>setTimeout(r,ms));
+function route(r){
+  if(r.token){S.token=r.token;ls.set('tf_token',r.token)}
+  S.score=r.score||0;S.twinUrl=r.twin_spotify||'';
+  S.view=r.status==='connected'?'connected':r.status==='matched'?(r.you_said_yes?'waiting':'match'):r.status==='not_found'?(ls.del('tf_token'),S.token=null,'intro'):'nomatch';
+  render();
+}
+async function searching(job,fromForm){
+  S.view='search';render();
+  const msgs=['Searching the world…','Checking star signs…','Matching join dates…','Comparing artists…','Almost there…'];let i=0;
+  const t=setInterval(()=>{const el=$('tick');if(el)el.textContent=msgs[++i%msgs.length]},800);
+  try{const [r]=await Promise.all([job(),wait(3200)]);clearInterval(t);route(r)}
+  catch(e){clearInterval(t);S.err=e.message;if(fromForm){S.view='q';render()}else{S.view='error';render()}}
+}
+async function check(){if(!S.token||S.token==='demo-token')return;try{const r=await api.get(S.token);const before=S.view;const next=r.status==='connected'?'connected':r.status==='matched'?(r.you_said_yes?'waiting':'match'):'nomatch';if(next!==before)route(r)}catch(e){}}
+function submit(){
+  S.err='';
+  const p={twin_sign:A.twin_sign,twin_city:A.twin_city.trim(),twin_age:+A.twin_age,twin_joined:`${A.twin_year}-${pad(A.twin_month)}-01`,
+    me_sign:A.me_sign,me_city:A.me_city.trim(),me_age:+A.me_age,me_joined:`${A.me_year}-${pad(A.me_month)}-01`,
+    artists:A.artists,genre:A.genre.trim(),spotify_url:cleanUrl(A.spotify_url),email:A.email.trim()};
+  searching(()=>api.submit(p),true);
+}
+function toast(msg){const t=$('toast');t.textContent=msg;t.classList.add('on');setTimeout(()=>t.classList.remove('on'),2000)}
+async function copy(){try{await navigator.clipboard.writeText(statusLink());toast('Link copied. Save it somewhere!')}catch(e){toast(statusLink())}}
+
+/* ---------- story image (1080x1920) ---------- */
+async function shareStory(){
+  const c=document.createElement('canvas');c.width=1080;c.height=1920;const g=c.getContext('2d');
+  try{await document.fonts.load('80px "Archivo Black"')}catch(e){}
+  const D='"Archivo Black","Arial Black",sans-serif',I='Inter,sans-serif',LIME='#cdf564',SOFT='rgba(205,245,100,.82)';
+  const tight=px=>{try{g.letterSpacing=px}catch(e){}};
+  g.fillStyle='#121212';g.fillRect(0,0,1080,1920);
+  // soft glow at the bottom
+  const glow=(x,y,r,col,a)=>{const rg=g.createRadialGradient(x,y,0,x,y,r);rg.addColorStop(0,col);rg.addColorStop(1,'rgba(18,18,18,0)');g.globalAlpha=a;g.fillStyle=rg;g.fillRect(0,0,1080,1920);g.globalAlpha=1};
+  glow(160,1980,560,'#2f8f5a',.55);glow(620,2050,620,'#b44a6a',.5);glow(1040,1880,460,'#4a5bd6',.45);glow(540,2160,700,'#8a6a3a',.35);
+  // grain
+  const n=document.createElement('canvas');n.width=n.height=180;const nx=n.getContext('2d'),id=nx.createImageData(180,180);
+  for(let i=0;i<id.data.length;i+=4){const v=Math.random()*255;id.data[i]=id.data[i+1]=id.data[i+2]=v;id.data[i+3]=22}
+  nx.putImageData(id,0,0);g.fillStyle=g.createPattern(n,'repeat');g.fillRect(0,0,1080,1920);
+  // badge: glowing ring with two overlapping circles
+  g.save();g.shadowColor='#ff5fa8';g.shadowBlur=40;const ring=g.createLinearGradient(380,190,700,510);['#ff6a6a','#b98cff','#52e5ff','#ff6a9a'].forEach((c,i)=>ring.addColorStop(i/3,c));
+  g.strokeStyle=ring;g.lineWidth=16;g.beginPath();g.arc(540,350,150,0,Math.PI*2);g.stroke();g.restore();
+  g.lineWidth=9;g.strokeStyle='#e0a0ff';g.beginPath();g.arc(500,350,62,0,Math.PI*2);g.stroke();g.strokeStyle='#7fe8a0';g.beginPath();g.arc(580,350,62,0,Math.PI*2);g.stroke();
+  g.textAlign='center';
+  const fit=(t,size,max,font)=>{let fs=size;g.font=`${fs}px ${font}`;while(g.measureText(t).width>max&&fs>24){fs-=2;g.font=`${fs}px ${font}`}};
+  g.fillStyle=LIME;tight('-2px');fit('Have you seen my twin?',66,940,D);g.fillText('Have you seen my twin?',540,640);
+  tight('0px');g.fillStyle=SOFT;g.font=`44px ${I}`;g.fillText('They\u2019re close to',540,730);
+  g.fillStyle=LIME;tight('-3px');fit(A.twin_city,104,960,D);g.fillText(A.twin_city,540,850);
+  const sg=signOf(A.twin_sign);
+  const cell=(x,y,label,val)=>{tight('0px');g.fillStyle=SOFT;g.font=`46px ${I}`;g.fillText(label,x,y);g.fillStyle=LIME;tight('-2px');fit(val,64,440,D);g.fillText(val,x,y+82)};
+  cell(290,1040,'Age',String(A.twin_age));cell(790,1040,'Star sign',sg[1]);
+  cell(290,1250,'Joined Spotify',`${MONTHS[(+A.twin_month||1)-1]} ${A.twin_year}`);cell(790,1250,'Top genre',A.genre);
+  tight('0px');g.fillStyle=SOFT;g.font=`46px ${I}`;g.fillText('We both love',540,1460);g.fillStyle=LIME;tight('-2px');fit(A.artists.join(' + '),64,940,D);g.fillText(A.artists.join(' + '),540,1542);
+  const site=(CONFIG.SITE_URL||location.host||'twinfinder.vercel.app').replace(/^https?:\/\//,'');
+  tight('0px');g.fillStyle='#fff3e2';g.font=`600 40px ${I}`;g.fillText('Find yours at',540,1730);
+  g.fillStyle=LIME;tight('-1px');fit(site,56,940,D);g.fillText(site,540,1800);g.textAlign='left';tight('0px');
+  const blob=await new Promise(r=>c.toBlob(r,'image/png'));
+  const file=new File([blob],'spotify-twin.png',{type:'image/png'});
+  try{if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],text:'Help me find my Spotify twin'});return}}catch(e){if(e.name==='AbortError')return}
+  $('storyImg').src=URL.createObjectURL(blob);$('modal').classList.add('on');
+}
+
+/* ---------- events ---------- */
+st.addEventListener('click',async e=>{
+  const b=e.target.closest('button,[data-go]');if(!b)return;
+  const s=STEPS[S.step];
+  if(b.dataset.other){A.genre_other=true;A.genre='';save();render();const g=$('gOther');if(g)g.focus();return}
+  if(b.dataset.pick){const k=b.dataset.pick;A[k]=b.dataset.val;save();const i=$('c_'+k);i.value=A[k];closeOpts(k);const n=$('next');if(n)n.disabled=!STEPS[S.step].ok();return}
+  if(b.dataset.set){const k=b.dataset.set;A[k]=b.dataset.val;if(k==='genre')A.genre_other=false;save();if(k==='twin_sign'||k==='genre'){render();setTimeout(()=>s.ok()&&go('next'),260)}else render();return}
+  if(b.dataset.age){A.twin_age=Math.min(70,Math.max(18,+A.twin_age+ +b.dataset.age));save();$('ageV').textContent=A.twin_age;st.querySelector('[type=range]').value=A.twin_age;return}
+  if(b.dataset.artist){if(A.artists.length<2&&!A.artists.map(norm).includes(norm(b.dataset.artist))){A.artists.push(b.dataset.artist);S.q='';save();render();const q=$('aq');if(q)q.focus()}return}
+  if(b.dataset.rm){A.artists.splice(+b.dataset.rm,1);save();render();return}
+  if(b.dataset.go)go(b.dataset.go);
+});
+async function go(a){
+  if(a==='start'){S.view='q';S.step=0;render()}
+  else if(a==='next'){if(!STEPS[S.step].ok())return;if(STEPS[S.step].final)return submit();S.step++;render()}
+  else if(a==='back'){S.step=Math.max(0,S.step-1);render()}
+  else if(a==='share')shareStory();
+  else if(a==='copy')copy();
+  else if(a==='check')searching(()=>api.get(S.token));
+  else if(a==='retry')S.token?searching(()=>api.get(S.token)):(S.view='q',render());
+  else if((a==='yes'||a==='no')&&S.token==='demo-token'){if(a==='no'){S.view='nomatch';render();toast('Okay! We\u2019ll keep looking.')}else{S.view='waiting';render();setTimeout(()=>{if(S.view==='waiting'){S.view='connected';render()}},2500)}}
+  else if(a==='yes'||a==='no'){try{route(await api.respond(S.token,a==='yes'));if(a==='no')toast('Okay! We’ll keep looking.')}catch(e){S.err=e.message;S.view='error';render()}}
+  else if(a==='reset'){const b=st.querySelector('[data-go=reset]');if(b.dataset.sure){ls.del('tf_token');S.token=null;Object.assign(A,blank,{artists:[]});save();history.replaceState(null,'',location.pathname);S.view='intro';render()}else{b.dataset.sure=1;b.textContent='Tap again to start over'}}
+}
+st.addEventListener('input',e=>{
+  const el=e.target;
+  if(el.dataset.q!==undefined){S.q=el.value;$('sugs').innerHTML=sugs();return}
+  if(el.dataset.city){const k=el.dataset.city;A[k]=CITY_LIST.find(c=>c===el.value)||'';save();openOpts(k,el.value);const n=$('next');if(n)n.disabled=!STEPS[S.step].ok();return}
+  const k=el.dataset.in;if(!k)return;
+  A[k]=el.type==='range'?+el.value:el.value;save();
+  if(k==='twin_age')$('ageV').textContent=A.twin_age;
+  const n=$('next');if(n)n.disabled=!STEPS[S.step].ok();
+  const er=$('err');if(er&&k==='spotify_url')er.textContent=A.spotify_url&&!urlOk(A.spotify_url)?'That should look like open.spotify.com/user/...':'';
+});
+function openOpts(k,q){const o=$('o_'+k);if(!o)return;const m=cityMatches(q);
+  o.innerHTML=q.trim()?(m.length?m.map((c,i)=>`<button type="button" role="option" class="${i?'':'hi'}" data-pick="${k}" data-val="${esc(c)}"><b>${esc(c.split(', ')[0])}</b>${c.includes(', ')?', '+esc(c.split(', ').slice(1).join(', ')):''}</button>`).join(''):'<p>No match yet. Try a bigger city nearby.</p>'):'';
+  o.classList.toggle('on',!!q.trim());$('c_'+k).setAttribute('aria-expanded',!!q.trim())}
+function closeOpts(k){const o=$('o_'+k);if(o){o.classList.remove('on');$('c_'+k).setAttribute('aria-expanded','false')}}
+st.addEventListener('mousedown',e=>{if(e.target.closest('.opts'))e.preventDefault()});
+st.addEventListener('focusout',e=>{const k=e.target.dataset&&e.target.dataset.city;if(k)setTimeout(()=>closeOpts(k),200)});
+st.addEventListener('change',e=>{if(e.target.dataset.in){const n=$('next');if(n)n.disabled=!STEPS[S.step].ok()}});
+st.addEventListener('keydown',e=>{
+  if(e.key!=='Enter')return;
+  if(e.target.dataset.city){e.preventDefault();const f=$('o_'+e.target.dataset.city).querySelector('[data-pick]');if(f)f.click();return}
+  if(e.target.id==='aq'){e.preventDefault();const v=S.q.trim();if(v){const hit=ARTISTS.find(a=>norm(a)===norm(v))||v;if(A.artists.length<2&&!A.artists.map(norm).includes(norm(hit))){A.artists.push(hit);S.q='';save();render();const q=$('aq');if(q)q.focus()}}return}
+  if(e.target.matches('input')){e.preventDefault();go('next')}
+});
+$('closeModal').onclick=()=>$('modal').classList.remove('on');
+
+/* ---------- demo controls (only when Supabase isn't set up) ---------- */
+if(DEMO){
+  const d=document.createElement('details');d.className='demo';
+  d.innerHTML=`<summary>Demo mode</summary><div><button data-d="intro">Intro</button><button data-d="q">Questions</button><button data-d="search">Searching</button><button data-d="nomatch">No match yet</button><button data-d="match">Match found</button><button data-d="waiting">Waiting on twin</button><button data-d="connected">Connected</button><button data-d="wipe">Wipe demo data</button></div>`;
+  app.appendChild(d);
+  d.addEventListener('click',e=>{const v=e.target.dataset.d;if(!v)return;d.open=false;
+    if(v==='wipe'){ls.del('tf_mock');ls.del('tf_token');S.token=null;toast('Demo data wiped');return}
+    S.score=93;S.twinUrl='https://open.spotify.com/user/spotify';if(!S.token)S.token='demo-token';
+    if(v==='search'){S.view='search';render();return}
+    S.view=v;if(v==='q')S.step=0;render()});
+}
+
+/* ---------- start ---------- */
+if(S.token&&S.token!=='demo-token')searching(()=>api.get(S.token));else render();
+}
+</script>
+</body>
+</html>
